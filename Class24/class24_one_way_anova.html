@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STAT 312: One-Way ANOVA and Tukey HSD</title><style>
+    :root { --navy:#17365d; --blue:#2f6fb0; --pale-blue:#eef5fc; --ink:#1f2937; --muted:#5f6b7a; --success:#16794b; --success-bg:#ecf8f1; --error:#b42318; --error-bg:#fff1f0; --paper:#fff; --gold:#8a6400; --gold-bg:#fff8df; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; color:var(--ink); background:linear-gradient(145deg,#eef4fa 0%,#f8fafc 52%,#edf3f8 100%); font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; line-height:1.55; }
+    .page { width:min(940px,calc(100% - 32px)); margin:36px auto; }
+    .hero { padding:28px 30px; color:white; background:linear-gradient(125deg,var(--navy),#285d93); border-radius:18px 18px 0 0; box-shadow:0 16px 45px rgba(23,54,93,.16); }
+    .eyebrow { margin:0 0 6px; font-size:.78rem; font-weight:750; letter-spacing:.11em; text-transform:uppercase; opacity:.86; }
+    h1 { margin:0; font-size:clamp(1.6rem,4vw,2.25rem); line-height:1.2; }
+    .subtitle { margin:10px 0 0; opacity:.93; }
+    main { padding:28px 30px 32px; background:var(--paper); border-radius:0 0 18px 18px; box-shadow:0 16px 45px rgba(23,54,93,.12); }
+    .status-row,.step-row { display:flex; align-items:center; justify-content:space-between; gap:18px; color:var(--muted); font-size:.94rem; }
+    .status-row { margin-bottom:8px; }
+    .step-row { margin-bottom:14px; color:var(--navy); font-weight:750; }
+    .progress-track { height:8px; margin-bottom:24px; overflow:hidden; background:#e8eef4; border-radius:999px; }
+    .progress-bar { height:100%; width:0; background:linear-gradient(90deg,var(--blue),#60a5d8); transition:width 220ms ease; }
+    .scenario-card { padding:22px 24px; background:#f8fafc; border:1px solid #d8e2ec; border-radius:12px 12px 0 0; }
+    .scenario-card h2 { margin:0 0 8px; color:var(--navy); font-size:1.2rem; }
+    .scenario-card p { margin:8px 0; }
+    .tag { display:inline-block; margin-bottom:9px; padding:3px 9px; color:var(--navy); background:#dbeafe; border-radius:999px; font-size:.77rem; font-weight:750; }
+    .question-card { min-height:145px; padding:22px 24px; background:var(--pale-blue); border-left:5px solid var(--blue); border-radius:0 0 10px 10px; }
+    .question-card h3 { margin:0 0 8px; color:var(--navy); font-size:1.05rem; }
+    .question-card p { margin:0; font-size:1.07rem; }
+    .table-wrap { margin:14px 0; overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; background:#fff; font-size:.98rem; }
+    th,td { padding:8px 11px; border:1px solid #b8c6d6; text-align:center; }
+    thead th { color:#fff; background:var(--navy); }
+    .answer-area { margin-top:22px; }
+    .answer-area label { display:block; margin-bottom:7px; color:var(--navy); font-weight:750; }
+    .answer-area input,.answer-area select { width:min(100%,560px); min-height:46px; padding:10px 13px; color:var(--ink); background:#fff; border:1.5px solid #b8c6d6; border-radius:8px; font:inherit; font-size:1rem; }
+    .answer-area input:focus,.answer-area select:focus { outline:none; border-color:var(--blue); box-shadow:0 0 0 3px rgba(47,111,176,.14); }
+    .answer-area input.correct,.answer-area select.correct { border-color:var(--success); background:var(--success-bg); }
+    .answer-area input.incorrect,.answer-area select.incorrect { border-color:var(--error); background:var(--error-bg); }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
+    button { min-height:42px; padding:9px 16px; border:1px solid transparent; border-radius:8px; font:inherit; font-weight:750; cursor:pointer; }
+    .primary { color:#fff; background:var(--navy); }
+    .secondary { color:var(--navy); background:#fff; border-color:#9fb2c8; }
+    button:hover { filter:brightness(1.05); }
+    button:focus-visible { outline:3px solid rgba(47,111,176,.3); outline-offset:2px; }
+    button:disabled { cursor:not-allowed; opacity:.55; }
+    .feedback { display:none; margin-top:20px; padding:17px 19px; border-radius:10px; }
+    .feedback.show { display:block; }
+    .feedback.correct { color:#0d5f3a; background:var(--success-bg); border:1px solid #abdcc5; }
+    .feedback.incorrect { color:#7b251c; background:var(--error-bg); border:1px solid #f0b6b1; }
+    .feedback.solution { color:#654b00; background:var(--gold-bg); border:1px solid #ead486; }
+    .feedback h3 { margin:0 0 5px; font-size:1rem; }
+    .feedback p { margin:4px 0 0; }
+    .method { font-weight:750; }
+    .completion { display:none; padding:28px; text-align:center; background:var(--pale-blue); border-radius:12px; }
+    .completion.show { display:block; }
+    .completion h2 { color:var(--navy); margin-top:0; }
+    .completion p { font-size:1.08rem; }
+    .quiz.hidden { display:none; }
+    .note { margin:12px 0 0; color:var(--muted); font-size:.88rem; }
+    code { padding:.08em .3em; color:#15365b; background:#e7eff8; border-radius:4px; font-size:.95em; }
+    @media (max-width:620px) { .page { width:min(100% - 20px,940px); margin:10px auto; } .hero,main { padding:22px 18px; } .status-row,.step-row { align-items:flex-start; flex-direction:column; gap:3px; } .scenario-card,.question-card { padding:19px 18px; } th,td { padding:7px 8px; } }
+
+    .section-links { display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:18px;font-size:.88rem; }
+    .section-links a { color:#fff;text-decoration:underline;text-underline-offset:3px; }
+    .section-links a[aria-current="page"] { font-weight:750; }
+    .question-card { min-height:110px; }
+    .scenario-card p { font-size:1.04rem; }
+    .feedback { overflow-wrap:anywhere; }
+    .feedback code { white-space:normal; }
+    .answer-note { font-size:.9rem; }
+
+ [hidden] { display:none !important; }
+ .guide { margin-bottom:24px; border:1px solid #d8e2ec; border-radius:10px; padding:12px 16px; background:#f8fafc; }
+ .guide summary { cursor:pointer; font-weight:750; color:var(--navy); }
+ .guide p { margin:8px 0; }
+ .guide table { margin-top:12px; }
+ .guide th,.guide td { text-align:left; }
+ .case-strip { display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 8px; }
+ .case-item { display:block;padding:8px;border:1px solid #b9c8d9;border-radius:7px;font-size:.8rem;color:var(--muted);text-align:center; }
+ .case-item.current { background:var(--navy);color:white;border-color:var(--navy); }
+ .step-row { margin-top:18px;margin-bottom:8px; }
+ .interval-inputs { display:grid;grid-template-columns:1fr 1fr;gap:14px; }
+ .answer-area input,.answer-area select { width:100%;max-width:100%; }
+ .answer-area fieldset { margin:0;padding:0;border:0; }
+ .answer-area legend { color:var(--navy);font-weight:750;margin-bottom:8px; }
+ .answer-area label.choice-option { display:flex;align-items:flex-start;gap:12px;padding:12px 14px;margin-bottom:10px;border:1px solid #b8c6d6;border-radius:8px;font-weight:400;color:var(--ink);cursor:pointer; }
+ .answer-area label.choice-option:focus-within { outline:2px solid var(--blue);outline-offset:2px; }
+ .answer-area input[type=radio] { flex:0 0 18px;width:18px;min-height:18px;height:18px;padding:0;margin:4px 0 0;accent-color:var(--navy); }
+ .answer-area input { font-variant-numeric:tabular-nums; }
+ caption { text-align:left;color:var(--muted);padding:0 0 7px;font-size:.89rem; }
+ .feedback p { margin:9px 0; }
+ .feedback h4,.review h4 { color:var(--navy);margin:18px 0 6px; }
+ .feedback td,.review td { text-align:left; }
+ .feedback th,.review th { text-align:left; }
+ .calculator { margin-top:18px;padding:0 14px 12px;background:#fff;border:1px solid #d8e2ec;border-radius:8px; }
+ .interval-answer { font-size:1.1rem; }
+ .review { margin-top:20px;padding:14px 17px;border:1px solid #c7d4e2;border-radius:10px;background:#f8fafc; }
+ .review summary { color:var(--navy);font-weight:750;cursor:pointer; }
+ .review-content { overflow-wrap:anywhere; }
+ .scenario-card h2:focus { outline:none; }
+ .footer-note { margin-top:20px;font-size:.85rem;color:var(--muted); }
+ @media(max-width:620px) { .case-strip { grid-template-columns:1fr 1fr; } .interval-inputs { grid-template-columns:1fr; } .guide { padding:12px; } }
+ @media(prefers-reduced-motion:reduce) { .progress-bar { transition:none; } }
+
+math { font-size:1.03em; } .case-strip { grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); } .section-links { line-height:1.6; } .choice-option span { min-width:0; } .formula { overflow-x:auto; padding:5px 0; } .scenario-card math,.question-card math { white-space:nowrap; }
+
+.math-inline {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: middle;
+}
+.r-output {
+  overflow-x: auto;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #c7d4e2;
+  border-radius: 8px;
+  font-size: .9rem;
+}
+.residual-figure { margin: 14px 0 0; }
+.residual-figure img {
+  display: block;
+  width: min(100%, 610px);
+  height: auto;
+  border: 1px solid #c7d4e2;
+  border-radius: 8px;
+}
+</style>
+</head>
+<body><div class="page">
+<header class="hero">
+  <p class="eyebrow">STAT 312 · Class 24 · 3 Problems</p>
+  <h1>One-Way ANOVA and Tukey HSD</h1><p class="subtitle">Identify the design, calculate the overall F statistic, and compare treatment means.</p>
+  <nav class="section-links" aria-label="Class 23 and 24 practice"><a href="../Class23/class23_multiple_linear_regression.html">Multiple Linear Regression</a> <a href="../Class24/class24_one_way_anova.html" aria-current="page">One-Way ANOVA and Tukey HSD</a></nav>
+</header>
+<main>
+<details class="guide"><summary>How to use the ANOVA and Tukey output</summary><p>Use the experiment to determine the degrees of freedom and the R sums of squares to calculate the F statistic. In each Tukey row, the difference is the first treatment's sample mean minus the second treatment's sample mean.</p></details>
+<section id="quiz">
+<div class="status-row"><span id="problemNumber"></span><span id="scoreDisplay" aria-live="polite"></span></div>
+<div id="progressTrack" class="progress-track" role="progressbar" aria-label="Completed guided steps"
+ aria-valuemin="0" aria-valuemax="18" aria-valuenow="0"><div id="progressBar" class="progress-bar"></div></div>
+<div class="case-strip" aria-label="Practice categories"><span id="case-experiments" class="case-item">Completely randomized experiments</span></div>
+<article class="scenario-card"><span id="sourceTag" class="tag"></span>
+ <h2 id="scenarioTitle" tabindex="-1"></h2><div id="scenarioText"></div></article>
+<div class="step-row"><span id="stepNumber"></span><span id="stepLabel"></span></div>
+<article class="question-card"><h3>Question</h3><div id="questionText"></div></article>
+<div id="answerArea" class="answer-area">
+<fieldset id="choiceArea" aria-describedby="answerNote"><legend>Your answer</legend>
+<label class="choice-option" for="choice0"><input id="choice0" type="radio" name="answerChoice"><span id="choiceText0"></span></label>
+<label class="choice-option" for="choice1"><input id="choice1" type="radio" name="answerChoice"><span id="choiceText1"></span></label>
+<label class="choice-option" for="choice2"><input id="choice2" type="radio" name="answerChoice"><span id="choiceText2"></span></label>
+<label class="choice-option" for="choice3"><input id="choice3" type="radio" name="answerChoice"><span id="choiceText3"></span></label>
+</fieldset>
+<div id="numericArea" hidden><label id="answerLabel" for="answerInput">Your numerical answer</label>
+ <input id="answerInput" type="text" autocomplete="off" spellcheck="false" aria-describedby="answerNote"></div>
+<p id="answerNote" class="note answer-note"></p>
+</div>
+<div class="actions"><button id="checkButton" class="primary" type="button">Check Answer</button>
+<button id="showButton" class="secondary" type="button">Show Solution</button>
+<button id="nextButton" class="secondary" type="button" disabled>Next Step</button></div>
+<div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+<details id="workedReview" class="review" hidden><summary>Review the complete worked solution for this problem</summary>
+<div id="reviewContent" class="review-content"></div></details>
+<p class="note">The 3 problems appear in fixed order. Complete the linked steps in order.
+Each step permits one scored attempt. Blank or invalid input does not use an attempt.
+Show Solution earns no point. Numerical answers use four decimal places, except integer degrees of freedom.
+Reloading resets your progress.</p>
+<p id="sourceNote" class="footer-note"></p>
+</section>
+<section id="completion" class="completion show" hidden aria-live="polite">
+<h2>Practice Complete</h2><p id="finalScore"></p>
+<button id="restartButton" class="primary" type="button">Restart from Problem 1</button></section>
+<noscript><p>This quiz requires JavaScript. Enable JavaScript and reopen the file.</p></noscript>
+<p class="footer-note">Based on the STAT 312 Class 24 lecture. Scenarios use simulated data for practice. The quiz works offline.</p>
+</main></div>
+<script id="quizData" type="application/json">{"slug":"one-way-anova","classLabel":"Class 24","folder":"Class24","file":"class24_one_way_anova.html","title":"One-Way ANOVA and Tukey HSD","subtitle":"Identify the design, calculate the overall F statistic, and compare treatment means.","guideTitle":"How to use the ANOVA and Tukey output","guide":"\u003cp>Use the experiment to determine the degrees of freedom and the R sums of squares to calculate the F statistic. In each Tukey row, the difference is the first treatment's sample mean minus the second treatment's sample mean.\u003c/p>","groups":[["experiments","Completely randomized experiments"]],"problems":[{"id":"24.01","group":"experiments","title":"Coating adhesion on steel panels","tag":"Completely randomized design","scenario":"\u003cp>A lab randomly assigns 18 comparable steel panels to Standard, UV, or Thermal coating protocols, with six panels per protocol. Each panel is coated once and its adhesion strength (MPa) is measured once. All other settings are held fixed.\u003c/p>\u003cp>Assume independent normal errors with a common variance. Use α = 0.05 for the overall test and for the Tukey family of comparisons.\u003c/p>\u003cpre class=\"r-output\" aria-label=\"R sums of squares\" tabindex=\"0\">Sums of squares from R\n                Sum Sq\ncoating    8.978897505\nResiduals  2.519837586\nTotal     11.498735090\u003c/pre>","steps":[{"kind":"choice","label":"Identify the experimental design","prompt":"Which option correctly identifies the treatments, number of replicates per treatment, and experimental unit?","options":[{"value":"1","text":"Standard, UV, and Thermal coating protocols, 18 replicates per treatment, one steel panel."},{"value":"0","text":"Standard, UV, and Thermal coating protocols, 6 replicates per treatment, one steel panel."},{"value":"2","text":"Levels of the measured adhesion strength, 6 replicates per treatment, one steel panel."},{"value":"3","text":"Standard, UV, and Thermal coating protocols, 6 replicates per treatment, one adhesion tester."}],"answer":"0","solution":"\u003cp>The assigned coating protocol levels are the 3 treatments. Each treatment is assigned to 6 separate units. The smallest unit independently assigned is one steel panel.\u003c/p>"},{"kind":"choice","label":"State the ANOVA hypotheses","prompt":"Which hypotheses test the population means of adhesion strength?","options":[{"value":"2","text":"The null is that the population variances are all equal. The alternative is that at least two variances differ."},{"value":"0","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>1\u003c/mn>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmi>⋯\u003c/mi>\u003cmo>=\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>3\u003c/mn>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\mu_1=\\cdots=\\mu_{3}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. The alternative is that at least two population means differ."},{"value":"1","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>1\u003c/mn>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmi>⋯\u003c/mi>\u003cmo>=\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>3\u003c/mn>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\mu_1=\\cdots=\\mu_{3}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. The alternative requires every pair of population means to differ."},{"value":"3","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>1\u003c/mn>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmi>⋯\u003c/mi>\u003cmo>=\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>3\u003c/mn>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmn>0\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\mu_1=\\cdots=\\mu_{3}=0\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. The alternative is that some population mean differs from zero."}],"answer":"0","solution":"\u003cp>The null is \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>1\u003c/mn>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmi>⋯\u003c/mi>\u003cmo>=\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>3\u003c/mn>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\mu_1=\\cdots=\\mu_{3}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. One unequal pair of population means is sufficient for the alternative.\u003c/p>"},{"kind":"choice","label":"Choose the statistic and its null distribution","prompt":"Which expression gives the one-way ANOVA test statistic and its distribution under the null?","options":[{"value":"2","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmfrac>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmsub>\u003cmi>S\u003c/mi>\u003cmrow>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">r\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">a\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">m\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">n\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003c/mrow>\u003c/msub>\u003cmi>/\u003c/mi>\u003cmn>2\u003c/mn>\u003c/mrow>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmi>/\u003c/mi>\u003cmn>15\u003c/mn>\u003c/mrow>\u003c/mfrac>\u003cmo>∼\u003c/mo>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmn>15\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>2\u003c/mn>\u003c/mrow>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\frac{SS_{\\mathrm{treatment}}/2}{SSE/15}\\sim F_{15,2}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>"},{"value":"3","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmfrac>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmsub>\u003cmi>S\u003c/mi>\u003cmrow>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">r\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">a\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">m\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">n\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003c/mrow>\u003c/msub>\u003cmi>/\u003c/mi>\u003cmn>2\u003c/mn>\u003c/mrow>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmi>/\u003c/mi>\u003cmn>15\u003c/mn>\u003c/mrow>\u003c/mfrac>\u003cmo>∼\u003c/mo>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmn>2\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>17\u003c/mn>\u003c/mrow>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\frac{SS_{\\mathrm{treatment}}/2}{SSE/15}\\sim F_{2,17}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>"},{"value":"0","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmfrac>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmsub>\u003cmi>S\u003c/mi>\u003cmrow>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">r\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">a\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">m\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">n\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003c/mrow>\u003c/msub>\u003cmi>/\u003c/mi>\u003cmn>2\u003c/mn>\u003c/mrow>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmi>/\u003c/mi>\u003cmn>15\u003c/mn>\u003c/mrow>\u003c/mfrac>\u003cmo>∼\u003c/mo>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmn>2\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>15\u003c/mn>\u003c/mrow>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\frac{SS_{\\mathrm{treatment}}/2}{SSE/15}\\sim F_{2,15}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>"},{"value":"1","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmfrac>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmi>/\u003c/mi>\u003cmn>15\u003c/mn>\u003c/mrow>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmsub>\u003cmi>S\u003c/mi>\u003cmrow>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">r\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">a\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">m\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">n\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003c/mrow>\u003c/msub>\u003cmi>/\u003c/mi>\u003cmn>2\u003c/mn>\u003c/mrow>\u003c/mfrac>\u003cmo>∼\u003c/mo>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmn>2\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>15\u003c/mn>\u003c/mrow>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\frac{SSE/15}{SS_{\\mathrm{treatment}}/2}\\sim F_{2,15}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>"}],"answer":"0","solution":"\u003cp>Divide the treatment mean square by the error mean square. The numerator degrees of freedom are 3 − 1 = 2. The denominator degrees of freedom are 18 − 3 = 15. Under the null the ratio follows \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmn>2\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>15\u003c/mn>\u003c/mrow>\u003c/msub>\u003cannotation encoding=\"application/x-tex\">F_{2,15}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>.\u003c/p>"},{"kind":"numeric","label":"Calculate the observed F value","prompt":"Using the sums of squares from R and the degrees of freedom, calculate the observed F statistic.","answer":26.7246,"exactAnswer":26.72463164358086,"displayAnswer":"26.7246","tolerance":0.0001,"minimum":0,"maximum":null,"integer":false,"solution":"\u003cp>\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmi mathvariant=\"normal\">o\u003c/mi>\u003cmi mathvariant=\"normal\">b\u003c/mi>\u003cmi mathvariant=\"normal\">s\u003c/mi>\u003c/mrow>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmfrac>\u003cmrow>\u003cmn>8.978897505\u003c/mn>\u003cmi>/\u003c/mi>\u003cmn>2\u003c/mn>\u003c/mrow>\u003cmrow>\u003cmn>2.519837586\u003c/mn>\u003cmi>/\u003c/mi>\u003cmn>15\u003c/mn>\u003c/mrow>\u003c/mfrac>\u003cmo>≈\u003c/mo>\u003cmn>26.7246\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">F_{\\mathrm{obs}}=\\frac{8.978897505/2}{2.519837586/15}\\approx 26.7246\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. Divide by the degrees of freedom before taking the ratio.\u003c/p>"},{"kind":"choice","label":"Compare F with the critical value","prompt":"The upper-tail critical value at α = 0.05 is 3.6823. What conclusion follows?","options":[{"value":"2","text":"Reject the null and conclude that every pair of treatment means differs."},{"value":"0","text":"Reject the null. There is evidence that mean adhesion strength differs across at least two coating protocol levels."},{"value":"3","text":"Reject the null and conclude that the treatments have different population variances."},{"value":"1","text":"Fail to reject the null. There is insufficient evidence of a difference in mean adhesion strength."}],"answer":"0","solution":"\u003cp>The observed F = 26.7246 exceeds 3.6823. Reject the null. There is evidence that mean adhesion strength differs across at least two coating protocol levels.\u003c/p>"},{"kind":"choice","label":"Read the Tukey HSD output","prompt":"After rejecting the overall null, use the Tukey HSD output. How do you interpret the \u003ccode>UV-Standard\u003c/code> row at the 5% family-wise level?","options":[{"value":"2","text":"Mean adhesion strength for UV is lower than for Standard at the 5% family-wise level."},{"value":"3","text":"The adjusted p-value is the probability that UV and Standard have exactly equal population means."},{"value":"1","text":"Mean adhesion strength for UV is higher than for Standard at the 5% family-wise level."},{"value":"0","text":"The adjusted comparison gives insufficient evidence of different means for UV and Standard."}],"answer":"0","solution":"\u003cp>R subtracts the sample mean for Standard from the sample mean for UV. The estimated difference is 0.1106 MPa. The simultaneous 95% interval is \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>0.5040\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmn>0.7253\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(-0.5040,\\ 0.7253)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> MPa and the adjusted p-value is 0.887402. The adjusted comparison gives insufficient evidence of different means for UV and Standard.\u003c/p>","context":"\u003cpre class=\"r-output\" aria-label=\"R Tukey HSD pairwise comparisons\" tabindex=\"0\">Tukey multiple comparisons of means\n    95% family-wise confidence level\n\nFit: aov(formula = formula, data = experiment)\n\n$coating\n                      diff        lwr       upr     p adj\nUV-Standard      0.1106175 -0.5040363 0.7252714 0.8874020\nThermal-Standard 1.5504834  0.9358296 2.1651372 0.0000258\nThermal-UV       1.4398659  0.8252120 2.0545197 0.0000587\u003c/pre>"}],"source":"Hypothetical data generated and analyzed in R. Class 24, slides 12, 16–29 and 33–38.","fullSolution":"\u003ch4>1. Identify the experimental design\u003c/h4>\u003cp>The assigned coating protocol levels are the 3 treatments. Each treatment is assigned to 6 separate units. The smallest unit independently assigned is one steel panel.\u003c/p>\u003ch4>2. State the ANOVA hypotheses\u003c/h4>\u003cp>The null is \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>1\u003c/mn>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmi>⋯\u003c/mi>\u003cmo>=\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>3\u003c/mn>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\mu_1=\\cdots=\\mu_{3}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. One unequal pair of population means is sufficient for the alternative.\u003c/p>\u003ch4>3. Choose the statistic and its null distribution\u003c/h4>\u003cp>Divide the treatment mean square by the error mean square. The numerator degrees of freedom are 3 − 1 = 2. The denominator degrees of freedom are 18 − 3 = 15. Under the null the ratio follows \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmn>2\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>15\u003c/mn>\u003c/mrow>\u003c/msub>\u003cannotation encoding=\"application/x-tex\">F_{2,15}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>.\u003c/p>\u003ch4>4. Calculate the observed F value\u003c/h4>\u003cp>\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmi mathvariant=\"normal\">o\u003c/mi>\u003cmi mathvariant=\"normal\">b\u003c/mi>\u003cmi mathvariant=\"normal\">s\u003c/mi>\u003c/mrow>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmfrac>\u003cmrow>\u003cmn>8.978897505\u003c/mn>\u003cmi>/\u003c/mi>\u003cmn>2\u003c/mn>\u003c/mrow>\u003cmrow>\u003cmn>2.519837586\u003c/mn>\u003cmi>/\u003c/mi>\u003cmn>15\u003c/mn>\u003c/mrow>\u003c/mfrac>\u003cmo>≈\u003c/mo>\u003cmn>26.7246\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">F_{\\mathrm{obs}}=\\frac{8.978897505/2}{2.519837586/15}\\approx 26.7246\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. Divide by the degrees of freedom before taking the ratio.\u003c/p>\u003ch4>5. Compare F with the critical value\u003c/h4>\u003cp>The observed F = 26.7246 exceeds 3.6823. Reject the null. There is evidence that mean adhesion strength differs across at least two coating protocol levels.\u003c/p>\u003ch4>6. Read the Tukey HSD output\u003c/h4>\u003cp>R subtracts the sample mean for Standard from the sample mean for UV. The estimated difference is 0.1106 MPa. The simultaneous 95% interval is \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>0.5040\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmn>0.7253\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(-0.5040,\\ 0.7253)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> MPa and the adjusted p-value is 0.887402. The adjusted comparison gives insufficient evidence of different means for UV and Standard.\u003c/p>","raw":null},{"id":"24.02","group":"experiments","title":"Bearing friction under different lubricants","tag":"Completely randomized design","scenario":"\u003cp>An engineer randomly assigns 20 identical new bearings to Mineral, Blend, Synthetic, or Bio lubricant, with five bearings per lubricant. Each bearing receives one lubricant and provides one running torque measurement (N·m) at a fixed speed and load.\u003c/p>\u003cp>Assume independent normal errors with a common variance. Use α = 0.05 for the overall test and for the Tukey family of comparisons.\u003c/p>\u003cpre class=\"r-output\" aria-label=\"R sums of squares\" tabindex=\"0\">Sums of squares from R\n               Sum Sq\nlubricant 0.055904576\nResiduals 0.009652334\nTotal     0.065556911\u003c/pre>","steps":[{"kind":"choice","label":"Identify the experimental design","prompt":"Which option correctly identifies the treatments, number of replicates per treatment, and experimental unit?","options":[{"value":"2","text":"Levels of the measured running torque, 5 replicates per treatment, one bearing."},{"value":"1","text":"Mineral, Blend, Synthetic, and Bio lubricants, 20 replicates per treatment, one bearing."},{"value":"3","text":"Mineral, Blend, Synthetic, and Bio lubricants, 5 replicates per treatment, one torque tester."},{"value":"0","text":"Mineral, Blend, Synthetic, and Bio lubricants, 5 replicates per treatment, one bearing."}],"answer":"0","solution":"\u003cp>The assigned lubricant levels are the 4 treatments. Each treatment is assigned to 5 separate units. The smallest unit independently assigned is one bearing.\u003c/p>"},{"kind":"choice","label":"State the ANOVA hypotheses","prompt":"Which hypotheses test the population means of running torque?","options":[{"value":"1","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>1\u003c/mn>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmi>⋯\u003c/mi>\u003cmo>=\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>4\u003c/mn>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\mu_1=\\cdots=\\mu_{4}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. The alternative requires every pair of population means to differ."},{"value":"0","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>1\u003c/mn>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmi>⋯\u003c/mi>\u003cmo>=\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>4\u003c/mn>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\mu_1=\\cdots=\\mu_{4}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. The alternative is that at least two population means differ."},{"value":"3","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>1\u003c/mn>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmi>⋯\u003c/mi>\u003cmo>=\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>4\u003c/mn>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmn>0\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\mu_1=\\cdots=\\mu_{4}=0\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. The alternative is that some population mean differs from zero."},{"value":"2","text":"The null is that the population variances are all equal. The alternative is that at least two variances differ."}],"answer":"0","solution":"\u003cp>The null is \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>1\u003c/mn>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmi>⋯\u003c/mi>\u003cmo>=\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>4\u003c/mn>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\mu_1=\\cdots=\\mu_{4}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. One unequal pair of population means is sufficient for the alternative.\u003c/p>"},{"kind":"choice","label":"Choose the statistic and its null distribution","prompt":"Which expression gives the one-way ANOVA test statistic and its distribution under the null?","options":[{"value":"3","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmfrac>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmsub>\u003cmi>S\u003c/mi>\u003cmrow>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">r\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">a\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">m\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">n\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003c/mrow>\u003c/msub>\u003cmi>/\u003c/mi>\u003cmn>3\u003c/mn>\u003c/mrow>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmi>/\u003c/mi>\u003cmn>16\u003c/mn>\u003c/mrow>\u003c/mfrac>\u003cmo>∼\u003c/mo>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmn>3\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>19\u003c/mn>\u003c/mrow>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\frac{SS_{\\mathrm{treatment}}/3}{SSE/16}\\sim F_{3,19}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>"},{"value":"1","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmfrac>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmi>/\u003c/mi>\u003cmn>16\u003c/mn>\u003c/mrow>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmsub>\u003cmi>S\u003c/mi>\u003cmrow>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">r\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">a\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">m\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">n\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003c/mrow>\u003c/msub>\u003cmi>/\u003c/mi>\u003cmn>3\u003c/mn>\u003c/mrow>\u003c/mfrac>\u003cmo>∼\u003c/mo>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmn>3\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>16\u003c/mn>\u003c/mrow>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\frac{SSE/16}{SS_{\\mathrm{treatment}}/3}\\sim F_{3,16}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>"},{"value":"2","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmfrac>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmsub>\u003cmi>S\u003c/mi>\u003cmrow>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">r\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">a\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">m\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">n\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003c/mrow>\u003c/msub>\u003cmi>/\u003c/mi>\u003cmn>3\u003c/mn>\u003c/mrow>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmi>/\u003c/mi>\u003cmn>16\u003c/mn>\u003c/mrow>\u003c/mfrac>\u003cmo>∼\u003c/mo>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmn>16\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>3\u003c/mn>\u003c/mrow>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\frac{SS_{\\mathrm{treatment}}/3}{SSE/16}\\sim F_{16,3}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>"},{"value":"0","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmfrac>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmsub>\u003cmi>S\u003c/mi>\u003cmrow>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">r\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">a\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">m\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">n\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003c/mrow>\u003c/msub>\u003cmi>/\u003c/mi>\u003cmn>3\u003c/mn>\u003c/mrow>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmi>/\u003c/mi>\u003cmn>16\u003c/mn>\u003c/mrow>\u003c/mfrac>\u003cmo>∼\u003c/mo>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmn>3\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>16\u003c/mn>\u003c/mrow>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\frac{SS_{\\mathrm{treatment}}/3}{SSE/16}\\sim F_{3,16}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>"}],"answer":"0","solution":"\u003cp>Divide the treatment mean square by the error mean square. The numerator degrees of freedom are 4 − 1 = 3. The denominator degrees of freedom are 20 − 4 = 16. Under the null the ratio follows \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmn>3\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>16\u003c/mn>\u003c/mrow>\u003c/msub>\u003cannotation encoding=\"application/x-tex\">F_{3,16}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>.\u003c/p>"},{"kind":"numeric","label":"Calculate the observed F value","prompt":"Using the sums of squares from R and the degrees of freedom, calculate the observed F statistic.","answer":30.8897,"exactAnswer":30.889703844341344,"displayAnswer":"30.8897","tolerance":0.0001,"minimum":0,"maximum":null,"integer":false,"solution":"\u003cp>\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmi mathvariant=\"normal\">o\u003c/mi>\u003cmi mathvariant=\"normal\">b\u003c/mi>\u003cmi mathvariant=\"normal\">s\u003c/mi>\u003c/mrow>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmfrac>\u003cmrow>\u003cmn>0.055904576\u003c/mn>\u003cmi>/\u003c/mi>\u003cmn>3\u003c/mn>\u003c/mrow>\u003cmrow>\u003cmn>0.009652334\u003c/mn>\u003cmi>/\u003c/mi>\u003cmn>16\u003c/mn>\u003c/mrow>\u003c/mfrac>\u003cmo>≈\u003c/mo>\u003cmn>30.8897\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">F_{\\mathrm{obs}}=\\frac{0.055904576/3}{0.009652334/16}\\approx 30.8897\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. Divide by the degrees of freedom before taking the ratio.\u003c/p>"},{"kind":"choice","label":"Compare F with the critical value","prompt":"The upper-tail critical value at α = 0.05 is 3.2389. What conclusion follows?","options":[{"value":"3","text":"Reject the null and conclude that the treatments have different population variances."},{"value":"0","text":"Reject the null. There is evidence that mean running torque differs across at least two lubricant levels."},{"value":"1","text":"Fail to reject the null. There is insufficient evidence of a difference in mean running torque."},{"value":"2","text":"Reject the null and conclude that every pair of treatment means differs."}],"answer":"0","solution":"\u003cp>The observed F = 30.8897 exceeds 3.2389. Reject the null. There is evidence that mean running torque differs across at least two lubricant levels.\u003c/p>"},{"kind":"choice","label":"Read the Tukey HSD output","prompt":"After rejecting the overall null, use the Tukey HSD output. How do you interpret the \u003ccode>Synthetic-Mineral\u003c/code> row at the 5% family-wise level?","options":[{"value":"1","text":"The adjusted comparison gives insufficient evidence of different means for Synthetic and Mineral."},{"value":"2","text":"Mean running torque for Synthetic is higher than for Mineral at the 5% family-wise level."},{"value":"3","text":"The adjusted p-value is the probability that Synthetic and Mineral have exactly equal population means."},{"value":"0","text":"Mean running torque for Synthetic is lower than for Mineral at the 5% family-wise level."}],"answer":"0","solution":"\u003cp>R subtracts the sample mean for Mineral from the sample mean for Synthetic. The estimated difference is -0.1342 N·m. The simultaneous 95% interval is \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>0.1786\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmo>−\u003c/mo>\u003cmn>0.0897\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(-0.1786,\\ -0.0897)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> N·m and the adjusted p-value is 1.11744e-06. Mean running torque for Synthetic is lower than for Mineral at the 5% family-wise level.\u003c/p>","context":"\u003cpre class=\"r-output\" aria-label=\"R Tukey HSD pairwise comparisons\" tabindex=\"0\">Tukey multiple comparisons of means\n    95% family-wise confidence level\n\nFit: aov(formula = formula, data = experiment)\n\n$lubricant\n                         diff         lwr           upr     p adj\nBlend-Mineral     -0.04477293 -0.08921631 -0.0003295585 0.0480046\nSynthetic-Mineral -0.13416133 -0.17860470 -0.0897179519 0.0000011\nBio-Mineral       -0.10930396 -0.15374734 -0.0648605865 0.0000153\nSynthetic-Blend   -0.08938839 -0.13383177 -0.0449450170 0.0001574\nBio-Blend         -0.06453103 -0.10897440 -0.0200876515 0.0037430\nBio-Synthetic      0.02485737 -0.01958601  0.0693007419 0.4061218\u003c/pre>"}],"source":"Hypothetical data generated and analyzed in R. Class 24, slides 12, 16–29 and 33–38.","fullSolution":"\u003ch4>1. Identify the experimental design\u003c/h4>\u003cp>The assigned lubricant levels are the 4 treatments. Each treatment is assigned to 5 separate units. The smallest unit independently assigned is one bearing.\u003c/p>\u003ch4>2. State the ANOVA hypotheses\u003c/h4>\u003cp>The null is \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>1\u003c/mn>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmi>⋯\u003c/mi>\u003cmo>=\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>4\u003c/mn>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\mu_1=\\cdots=\\mu_{4}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. One unequal pair of population means is sufficient for the alternative.\u003c/p>\u003ch4>3. Choose the statistic and its null distribution\u003c/h4>\u003cp>Divide the treatment mean square by the error mean square. The numerator degrees of freedom are 4 − 1 = 3. The denominator degrees of freedom are 20 − 4 = 16. Under the null the ratio follows \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmn>3\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>16\u003c/mn>\u003c/mrow>\u003c/msub>\u003cannotation encoding=\"application/x-tex\">F_{3,16}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>.\u003c/p>\u003ch4>4. Calculate the observed F value\u003c/h4>\u003cp>\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmi mathvariant=\"normal\">o\u003c/mi>\u003cmi mathvariant=\"normal\">b\u003c/mi>\u003cmi mathvariant=\"normal\">s\u003c/mi>\u003c/mrow>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmfrac>\u003cmrow>\u003cmn>0.055904576\u003c/mn>\u003cmi>/\u003c/mi>\u003cmn>3\u003c/mn>\u003c/mrow>\u003cmrow>\u003cmn>0.009652334\u003c/mn>\u003cmi>/\u003c/mi>\u003cmn>16\u003c/mn>\u003c/mrow>\u003c/mfrac>\u003cmo>≈\u003c/mo>\u003cmn>30.8897\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">F_{\\mathrm{obs}}=\\frac{0.055904576/3}{0.009652334/16}\\approx 30.8897\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. Divide by the degrees of freedom before taking the ratio.\u003c/p>\u003ch4>5. Compare F with the critical value\u003c/h4>\u003cp>The observed F = 30.8897 exceeds 3.2389. Reject the null. There is evidence that mean running torque differs across at least two lubricant levels.\u003c/p>\u003ch4>6. Read the Tukey HSD output\u003c/h4>\u003cp>R subtracts the sample mean for Mineral from the sample mean for Synthetic. The estimated difference is -0.1342 N·m. The simultaneous 95% interval is \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>0.1786\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmo>−\u003c/mo>\u003cmn>0.0897\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(-0.1786,\\ -0.0897)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> N·m and the adjusted p-value is 1.11744e-06. Mean running torque for Synthetic is lower than for Mineral at the 5% family-wise level.\u003c/p>","raw":null},{"id":"24.03","group":"experiments","title":"Shock protection in shipping packages","tag":"Completely randomized design","scenario":"\u003cp>A packaging lab randomly assigns 20 identical packages to Foam, Paper, Aircell, Molded, or Honeycomb inserts, with four packages per insert. Each package is dropped once from a fixed height, and a sensor records peak acceleration in units of g.\u003c/p>\u003cp>Assume independent normal errors with a common variance. Use α = 0.05 for the overall test and for the Tukey family of comparisons.\u003c/p>\u003cpre class=\"r-output\" aria-label=\"R sums of squares\" tabindex=\"0\">Sums of squares from R\n                 Sum Sq\ninsert    501.422194324\nResiduals 126.311225099\nTotal     627.733419424\u003c/pre>","steps":[{"kind":"choice","label":"Identify the experimental design","prompt":"Which option correctly identifies the treatments, number of replicates per treatment, and experimental unit?","options":[{"value":"0","text":"Foam, Paper, Aircell, Molded, and Honeycomb inserts, 4 replicates per treatment, one package."},{"value":"3","text":"Foam, Paper, Aircell, Molded, and Honeycomb inserts, 4 replicates per treatment, one acceleration sensor."},{"value":"1","text":"Foam, Paper, Aircell, Molded, and Honeycomb inserts, 20 replicates per treatment, one package."},{"value":"2","text":"Levels of the measured peak acceleration, 4 replicates per treatment, one package."}],"answer":"0","solution":"\u003cp>The assigned insert levels are the 5 treatments. Each treatment is assigned to 4 separate units. The smallest unit independently assigned is one package.\u003c/p>"},{"kind":"choice","label":"State the ANOVA hypotheses","prompt":"Which hypotheses test the population means of peak acceleration?","options":[{"value":"1","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>1\u003c/mn>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmi>⋯\u003c/mi>\u003cmo>=\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>5\u003c/mn>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\mu_1=\\cdots=\\mu_{5}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. The alternative requires every pair of population means to differ."},{"value":"0","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>1\u003c/mn>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmi>⋯\u003c/mi>\u003cmo>=\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>5\u003c/mn>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\mu_1=\\cdots=\\mu_{5}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. The alternative is that at least two population means differ."},{"value":"3","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>1\u003c/mn>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmi>⋯\u003c/mi>\u003cmo>=\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>5\u003c/mn>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmn>0\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\mu_1=\\cdots=\\mu_{5}=0\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. The alternative is that some population mean differs from zero."},{"value":"2","text":"The null is that the population variances are all equal. The alternative is that at least two variances differ."}],"answer":"0","solution":"\u003cp>The null is \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>1\u003c/mn>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmi>⋯\u003c/mi>\u003cmo>=\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>5\u003c/mn>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\mu_1=\\cdots=\\mu_{5}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. One unequal pair of population means is sufficient for the alternative.\u003c/p>"},{"kind":"choice","label":"Choose the statistic and its null distribution","prompt":"Which expression gives the one-way ANOVA test statistic and its distribution under the null?","options":[{"value":"1","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmfrac>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmi>/\u003c/mi>\u003cmn>15\u003c/mn>\u003c/mrow>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmsub>\u003cmi>S\u003c/mi>\u003cmrow>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">r\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">a\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">m\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">n\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003c/mrow>\u003c/msub>\u003cmi>/\u003c/mi>\u003cmn>4\u003c/mn>\u003c/mrow>\u003c/mfrac>\u003cmo>∼\u003c/mo>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmn>4\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>15\u003c/mn>\u003c/mrow>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\frac{SSE/15}{SS_{\\mathrm{treatment}}/4}\\sim F_{4,15}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>"},{"value":"0","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmfrac>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmsub>\u003cmi>S\u003c/mi>\u003cmrow>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">r\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">a\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">m\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">n\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003c/mrow>\u003c/msub>\u003cmi>/\u003c/mi>\u003cmn>4\u003c/mn>\u003c/mrow>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmi>/\u003c/mi>\u003cmn>15\u003c/mn>\u003c/mrow>\u003c/mfrac>\u003cmo>∼\u003c/mo>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmn>4\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>15\u003c/mn>\u003c/mrow>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\frac{SS_{\\mathrm{treatment}}/4}{SSE/15}\\sim F_{4,15}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>"},{"value":"3","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmfrac>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmsub>\u003cmi>S\u003c/mi>\u003cmrow>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">r\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">a\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">m\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">n\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003c/mrow>\u003c/msub>\u003cmi>/\u003c/mi>\u003cmn>4\u003c/mn>\u003c/mrow>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmi>/\u003c/mi>\u003cmn>15\u003c/mn>\u003c/mrow>\u003c/mfrac>\u003cmo>∼\u003c/mo>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmn>4\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>19\u003c/mn>\u003c/mrow>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\frac{SS_{\\mathrm{treatment}}/4}{SSE/15}\\sim F_{4,19}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>"},{"value":"2","text":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmfrac>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmsub>\u003cmi>S\u003c/mi>\u003cmrow>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">r\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">a\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003cmi mathvariant=\"normal\">m\u003c/mi>\u003cmi mathvariant=\"normal\">e\u003c/mi>\u003cmi mathvariant=\"normal\">n\u003c/mi>\u003cmi mathvariant=\"normal\">t\u003c/mi>\u003c/mrow>\u003c/msub>\u003cmi>/\u003c/mi>\u003cmn>4\u003c/mn>\u003c/mrow>\u003cmrow>\u003cmi>S\u003c/mi>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmi>/\u003c/mi>\u003cmn>15\u003c/mn>\u003c/mrow>\u003c/mfrac>\u003cmo>∼\u003c/mo>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmn>15\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>4\u003c/mn>\u003c/mrow>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\frac{SS_{\\mathrm{treatment}}/4}{SSE/15}\\sim F_{15,4}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>"}],"answer":"0","solution":"\u003cp>Divide the treatment mean square by the error mean square. The numerator degrees of freedom are 5 − 1 = 4. The denominator degrees of freedom are 20 − 5 = 15. Under the null the ratio follows \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmn>4\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>15\u003c/mn>\u003c/mrow>\u003c/msub>\u003cannotation encoding=\"application/x-tex\">F_{4,15}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>.\u003c/p>"},{"kind":"numeric","label":"Calculate the observed F value","prompt":"Using the sums of squares from R and the degrees of freedom, calculate the observed F statistic.","answer":14.8865,"exactAnswer":14.88650931254317,"displayAnswer":"14.8865","tolerance":0.0001,"minimum":0,"maximum":null,"integer":false,"solution":"\u003cp>\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmi mathvariant=\"normal\">o\u003c/mi>\u003cmi mathvariant=\"normal\">b\u003c/mi>\u003cmi mathvariant=\"normal\">s\u003c/mi>\u003c/mrow>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmfrac>\u003cmrow>\u003cmn>501.422194324\u003c/mn>\u003cmi>/\u003c/mi>\u003cmn>4\u003c/mn>\u003c/mrow>\u003cmrow>\u003cmn>126.311225099\u003c/mn>\u003cmi>/\u003c/mi>\u003cmn>15\u003c/mn>\u003c/mrow>\u003c/mfrac>\u003cmo>≈\u003c/mo>\u003cmn>14.8865\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">F_{\\mathrm{obs}}=\\frac{501.422194324/4}{126.311225099/15}\\approx 14.8865\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. Divide by the degrees of freedom before taking the ratio.\u003c/p>"},{"kind":"choice","label":"Compare F with the critical value","prompt":"The upper-tail critical value at α = 0.05 is 3.0556. What conclusion follows?","options":[{"value":"3","text":"Reject the null and conclude that the treatments have different population variances."},{"value":"1","text":"Fail to reject the null. There is insufficient evidence of a difference in mean peak acceleration."},{"value":"2","text":"Reject the null and conclude that every pair of treatment means differs."},{"value":"0","text":"Reject the null. There is evidence that mean peak acceleration differs across at least two insert levels."}],"answer":"0","solution":"\u003cp>The observed F = 14.8865 exceeds 3.0556. Reject the null. There is evidence that mean peak acceleration differs across at least two insert levels.\u003c/p>"},{"kind":"choice","label":"Read the Tukey HSD output","prompt":"After rejecting the overall null, use the Tukey HSD output. How do you interpret the \u003ccode>Paper-Foam\u003c/code> row at the 5% family-wise level?","options":[{"value":"0","text":"Mean peak acceleration for Paper is higher than for Foam at the 5% family-wise level."},{"value":"2","text":"Mean peak acceleration for Paper is lower than for Foam at the 5% family-wise level."},{"value":"1","text":"The adjusted comparison gives insufficient evidence of different means for Paper and Foam."},{"value":"3","text":"The adjusted p-value is the probability that Paper and Foam have exactly equal population means."}],"answer":"0","solution":"\u003cp>R subtracts the sample mean for Foam from the sample mean for Paper. The estimated difference is 12.4218 g. The simultaneous 95% interval is \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmn>6.0856\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmn>18.7580\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(6.0856,\\ 18.7580)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> g and the adjusted p-value is 0.000184566. Mean peak acceleration for Paper is higher than for Foam at the 5% family-wise level.\u003c/p>","context":"\u003cpre class=\"r-output\" aria-label=\"R Tukey HSD pairwise comparisons\" tabindex=\"0\">Tukey multiple comparisons of means\n    95% family-wise confidence level\n\nFit: aov(formula = formula, data = experiment)\n\n$insert\n                        diff        lwr       upr     p adj\nPaper-Foam         12.421819   6.085646 18.757992 0.0001846\nAircell-Foam       -1.057660  -7.393833  5.278513 0.9844569\nMolded-Foam         7.446809   1.110636 13.782982 0.0178566\nHoneycomb-Foam      2.784578  -3.551595  9.120751 0.6621027\nAircell-Paper     -13.479479 -19.815652 -7.143306 0.0000753\nMolded-Paper       -4.975010 -11.311183  1.361162 0.1620202\nHoneycomb-Paper    -9.637241 -15.973414 -3.301068 0.0022659\nMolded-Aircell      8.504469   2.168296 14.840642 0.0065737\nHoneycomb-Aircell   3.842238  -2.493935 10.178411 0.3720268\nHoneycomb-Molded   -4.662230 -10.998403  1.673942 0.2073539\u003c/pre>"}],"source":"Hypothetical data generated and analyzed in R. Class 24, slides 12, 16–29 and 33–38.","fullSolution":"\u003ch4>1. Identify the experimental design\u003c/h4>\u003cp>The assigned insert levels are the 5 treatments. Each treatment is assigned to 4 separate units. The smallest unit independently assigned is one package.\u003c/p>\u003ch4>2. State the ANOVA hypotheses\u003c/h4>\u003cp>The null is \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>1\u003c/mn>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmi>⋯\u003c/mi>\u003cmo>=\u003c/mo>\u003cmsub>\u003cmi>μ\u003c/mi>\u003cmn>5\u003c/mn>\u003c/msub>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\mu_1=\\cdots=\\mu_{5}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. One unequal pair of population means is sufficient for the alternative.\u003c/p>\u003ch4>3. Choose the statistic and its null distribution\u003c/h4>\u003cp>Divide the treatment mean square by the error mean square. The numerator degrees of freedom are 5 − 1 = 4. The denominator degrees of freedom are 20 − 5 = 15. Under the null the ratio follows \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmn>4\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>15\u003c/mn>\u003c/mrow>\u003c/msub>\u003cannotation encoding=\"application/x-tex\">F_{4,15}\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>.\u003c/p>\u003ch4>4. Calculate the observed F value\u003c/h4>\u003cp>\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>F\u003c/mi>\u003cmrow>\u003cmi mathvariant=\"normal\">o\u003c/mi>\u003cmi mathvariant=\"normal\">b\u003c/mi>\u003cmi mathvariant=\"normal\">s\u003c/mi>\u003c/mrow>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmfrac>\u003cmrow>\u003cmn>501.422194324\u003c/mn>\u003cmi>/\u003c/mi>\u003cmn>4\u003c/mn>\u003c/mrow>\u003cmrow>\u003cmn>126.311225099\u003c/mn>\u003cmi>/\u003c/mi>\u003cmn>15\u003c/mn>\u003c/mrow>\u003c/mfrac>\u003cmo>≈\u003c/mo>\u003cmn>14.8865\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">F_{\\mathrm{obs}}=\\frac{501.422194324/4}{126.311225099/15}\\approx 14.8865\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>. Divide by the degrees of freedom before taking the ratio.\u003c/p>\u003ch4>5. Compare F with the critical value\u003c/h4>\u003cp>The observed F = 14.8865 exceeds 3.0556. Reject the null. There is evidence that mean peak acceleration differs across at least two insert levels.\u003c/p>\u003ch4>6. Read the Tukey HSD output\u003c/h4>\u003cp>R subtracts the sample mean for Foam from the sample mean for Paper. The estimated difference is 12.4218 g. The simultaneous 95% interval is \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmn>6.0856\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmn>18.7580\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(6.0856,\\ 18.7580)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> g and the adjusted p-value is 0.000184566. Mean peak acceleration for Paper is higher than for Foam at the 5% family-wise level.\u003c/p>","raw":null}],"navLabel":"Class 23 and 24 practice","footer":"Based on the STAT 312 Class 24 lecture. Scenarios use simulated data for practice. The quiz works offline."}</script>
+<script>/* Shared quiz logic. Each generated HTML embeds this file and its own bank. */
+(function () {
+  "use strict";
+  const NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+
+  function parseNumber(raw) {
+    const text = String(raw).trim();
+    const parts = text.split("/");
+    if (parts.length > 2 || parts.some(function (p) { return !NUMBER.test(p.trim()); })) {
+      return NaN;
+    }
+    const value = parts.length === 2
+      ? Number(parts[0]) / Number(parts[1]) : Number(parts[0]);
+    return Number.isFinite(value) ? value : NaN;
+  }
+
+  function parseInterval(raw) {
+    let text = String(raw).trim();
+    if ((text.startsWith("(") && text.endsWith(")"))
+        || (text.startsWith("[") && text.endsWith("]"))) {
+      text = text.slice(1, -1);
+    }
+    const endpoints = text.split(",").map(parseNumber);
+    return endpoints.length === 2 && endpoints.every(Number.isFinite)
+      && endpoints[0] <= endpoints[1] ? endpoints : null;
+  }
+
+  function validAnswer(step, raw) {
+    if (step.kind === "choice") {
+      return step.options.some(function (option) { return option.value === raw; });
+    }
+    if (step.kind === "interval") return parseInterval(raw) !== null;
+    const value = parseNumber(raw);
+    return Number.isFinite(value)
+      && (step.minimum === null || value >= step.minimum)
+      && (step.maximum === null || value <= step.maximum)
+      && (!step.integer || Number.isInteger(value));
+  }
+
+  function correctAnswer(step, raw) {
+    if (!validAnswer(step, raw)) return false;
+    if (step.kind === "choice") return raw === step.answer;
+    if (step.kind === "interval") {
+      return parseInterval(raw).every(function (value, i) {
+        return Math.abs(value - step.answer[i]) <= step.tolerance + 1e-12;
+      });
+    }
+    return Math.abs(parseNumber(raw) - step.answer) <= step.tolerance + 1e-12;
+  }
+
+  class QuizSession {
+    constructor(problems) {
+      if (!problems.length) throw new Error("The practice bank is empty.");
+      this.problems = problems;
+      this.total = problems.reduce(function (n, p) { return n + p.steps.length; }, 0);
+      this.reset();
+    }
+    reset() {
+      this.position = 0;
+      this.stepIndex = 0;
+      this.score = 0;
+      this.completed = 0;
+      this.locked = false;
+      this.done = false;
+    }
+    get problem() { return this.problems[this.position]; }
+    get step() { return this.problem.steps[this.stepIndex]; }
+    submit(raw, showOnly) {
+      if (this.locked || this.done) return "locked";
+      if (!showOnly && !validAnswer(this.step, raw)) return "invalid";
+      const correct = !showOnly && correctAnswer(this.step, raw);
+      if (correct) this.score += 1;
+      this.completed += 1;
+      this.locked = true;
+      return showOnly ? "solution" : correct ? "correct" : "incorrect";
+    }
+    advance() {
+      if (!this.locked || this.done) return false;
+      if (this.stepIndex + 1 < this.problem.steps.length) {
+        this.stepIndex += 1;
+      } else if (this.position + 1 < this.problems.length) {
+        this.position += 1;
+        this.stepIndex = 0;
+      } else {
+        this.done = true;
+      }
+      this.locked = false;
+      return true;
+    }
+  }
+
+  if (typeof module === "object" && module.exports) {
+    module.exports = { parseNumber, parseInterval, validAnswer, correctAnswer, QuizSession };
+    return;
+  }
+
+  const data = JSON.parse(document.getElementById("quizData").textContent);
+  const session = new QuizSession(data.problems);
+  const $ = function (id) { return document.getElementById(id); };
+  const answerText = function (step) {
+    return step.kind === "choice"
+      ? step.options.find(function (option) { return option.value === step.answer; }).text
+      : step.displayAnswer;
+  };
+
+  function accessibleOption(markup) {
+    const fragment = document.createElement("div");
+    fragment.innerHTML = markup;
+    fragment.querySelectorAll("math").forEach(function (math) {
+      const annotation = math.querySelector('annotation[encoding="application/x-tex"]');
+      const text = (annotation ? annotation.textContent : math.textContent)
+        .replace(/H_0/g, "H zero ").replace(/H_a/g, "H a ")
+        .replace(/\\bar\{x\}/g, " sample mean ")
+        .replace(/\\hat\s*p/g, " sample proportion ")
+        .replace(/\\mu/g, " population mean ")
+        .replace(/\\ne/g, " not equal to ")
+        .replace(/\\ge/g, " greater than or equal to ")
+        .replace(/\\le/g, " less than or equal to ")
+        .replace(/\\quad/g, " ")
+        .replace(/=/g, " equals ").replace(/>/g, " greater than ")
+        .replace(/</g, " less than ").replace(/[{}]/g, "");
+      math.replaceWith(document.createTextNode(text));
+    });
+    return fragment.textContent.replace(/\s+/g, " ").trim();
+  }
+
+  function updateProgress() {
+    $("scoreDisplay").textContent = "Score: " + session.score + " / "
+      + session.completed + " completed steps";
+    $("progressBar").style.width = (100 * session.completed / session.total) + "%";
+    $("progressTrack").setAttribute("aria-valuenow", session.completed);
+    $("progressTrack").setAttribute("aria-valuetext",
+      session.completed + " of " + session.total + " steps completed");
+  }
+
+  function renderQuestion(initial) {
+    const problem = session.problem;
+    const step = session.step;
+    $("quiz").hidden = false;
+    $("completion").hidden = true;
+    $("problemNumber").textContent = "Problem " + (session.position + 1)
+      + " of " + data.problems.length + " · " + problem.id;
+    $("stepNumber").textContent = "Step " + (session.stepIndex + 1)
+      + " of " + problem.steps.length;
+    $("stepLabel").textContent = step.label;
+    data.groups.forEach(function (group) {
+      const item = $("case-" + group[0]);
+      item.classList.toggle("current", problem.group === group[0]);
+      if (problem.group === group[0]) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+    });
+    $("sourceTag").textContent = problem.tag;
+    $("scenarioTitle").textContent = problem.id + " · " + problem.title;
+    $("scenarioText").innerHTML = problem.scenario;
+    $("questionText").innerHTML = "<p>" + step.prompt + "</p>" + (step.context || "");
+    $("choiceArea").hidden = step.kind !== "choice";
+    $("numericArea").hidden = step.kind === "choice";
+    $("choiceArea").setAttribute("aria-invalid", "false");
+    for (let i = 0; i < 4; i += 1) {
+      const input = $("choice" + i);
+      input.checked = false;
+      input.disabled = false;
+      input.value = step.options ? step.options[i].value : "";
+      $("choiceText" + i).innerHTML = step.options
+        ? String.fromCharCode(65 + i) + ". " + step.options[i].text : "";
+      input.setAttribute("aria-label", step.options
+        ? String.fromCharCode(65 + i) + ". " + accessibleOption(step.options[i].text) : "");
+    }
+    const input = $("answerInput");
+    input.value = "";
+    input.disabled = false;
+    input.className = "";
+    input.setAttribute("aria-invalid", "false");
+    input.placeholder = step.kind === "interval" ? "(lower, upper)"
+      : step.integer ? "Integer" : "Four decimal places";
+    $("answerLabel").textContent = step.label;
+    $("answerNote").textContent = step.kind === "choice"
+      ? "Select one answer. Each step allows one scored attempt."
+      : step.kind === "interval"
+        ? "Enter the lower and upper endpoints separated by a comma. Round each to four decimal places."
+      : step.integer
+        ? "Enter an integer. Do not include units."
+        : "Enter a number without units or %. Fractions and scientific notation are accepted. "
+          + "Keep intermediate precision and round the final answer to four decimal places.";
+    $("feedback").className = "feedback";
+    $("feedback").innerHTML = "";
+    $("checkButton").disabled = false;
+    $("showButton").disabled = false;
+    $("nextButton").disabled = true;
+    $("nextButton").textContent = session.stepIndex + 1 < problem.steps.length
+      ? "Next Step" : session.position + 1 < data.problems.length
+        ? "Next Problem" : "Finish Practice";
+    $("workedReview").hidden = true;
+    $("workedReview").open = false;
+    $("reviewContent").innerHTML = "";
+    $("sourceNote").textContent = problem.source;
+    updateProgress();
+    if (!initial) {
+      $(step.kind === "choice" ? "choice0" : "answerInput").focus();
+    }
+  }
+
+  function submittedAnswer() {
+    if (session.step.kind !== "choice") return $("answerInput").value;
+    const checked = document.querySelector('input[name="answerChoice"]:checked');
+    return checked ? checked.value : "";
+  }
+
+  function finishAttempt(showOnly) {
+    const result = session.submit(submittedAnswer(), showOnly);
+    if (result === "locked") return;
+    const step = session.step;
+    const feedback = $("feedback");
+    if (result === "invalid") {
+      feedback.className = "feedback show incorrect";
+      feedback.textContent = step.kind === "choice"
+        ? "Choose one answer before checking. No attempt was used."
+        : step.kind === "interval"
+          ? "Enter two finite endpoints in lower-to-upper order, separated by a comma. No attempt was used."
+        : step.integer
+          ? "Enter an integer within the stated domain. No attempt was used."
+          : step.minimum === 0 && step.maximum === 1
+            ? "Enter a finite decimal or fraction between 0 and 1. No attempt was used."
+            : step.minimum === 0
+              ? "Enter a finite, nonnegative number. No attempt was used."
+              : "Enter a finite number without units or %. No attempt was used.";
+      $(step.kind === "choice" ? "choiceArea" : "answerInput")
+        .setAttribute("aria-invalid", "true");
+      $(step.kind === "choice" ? "choice0" : "answerInput").focus();
+      return;
+    }
+    for (const id of ["answerInput", "choice0", "choice1", "choice2", "choice3"]) {
+      $(id).disabled = true;
+      $(id).setAttribute("aria-invalid", "false");
+    }
+    $("choiceArea").setAttribute("aria-invalid", "false");
+    if (step.kind !== "choice" && !showOnly) $("answerInput").className = result;
+    $("checkButton").disabled = true;
+    $("showButton").disabled = true;
+    $("nextButton").disabled = false;
+    feedback.className = "feedback show " + result;
+    feedback.innerHTML = "<h3>" + (result === "solution"
+      ? "Solution (no point awarded)" : result === "correct" ? "Correct." : "Not quite.")
+      + "</h3><p><strong>Answer:</strong> " + answerText(step) + "</p>" + step.solution;
+    if (session.stepIndex + 1 === session.problem.steps.length) {
+      $("workedReview").hidden = false;
+      $("reviewContent").innerHTML = session.problem.fullSolution;
+    }
+    updateProgress();
+  }
+
+  function nextQuestion() {
+    if (!session.advance()) return;
+    if (!session.done) { renderQuestion(false); return; }
+    $("quiz").hidden = true;
+    $("completion").hidden = false;
+    $("finalScore").textContent = "You completed all " + data.problems.length
+      + " problems. Your score is " + session.score + " out of "
+      + session.total + " guided steps.";
+    $("restartButton").focus();
+  }
+
+  $("checkButton").addEventListener("click", function () { finishAttempt(false); });
+  $("showButton").addEventListener("click", function () { finishAttempt(true); });
+  $("nextButton").addEventListener("click", nextQuestion);
+  $("restartButton").addEventListener("click", function () {
+    session.reset();
+    renderQuestion(true);
+    $("scenarioTitle").focus();
+  });
+  $("answerArea").addEventListener("keydown", function (event) {
+    if (event.key === "Enter" && !session.locked) {
+      event.preventDefault();
+      finishAttempt(false);
+    }
+  });
+  renderQuestion(true);
+})();
+</script>
+</body></html>

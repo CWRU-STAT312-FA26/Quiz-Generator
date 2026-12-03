@@ -124,6 +124,15 @@ Interactive concept quizzes and computational practice tools for STAT 312 studen
 - [Simple Linear Regression Inference and Diagnostics (10 problems, 36 guided steps)](https://cwru-stat312-fa26.github.io/Quiz-Generator/Class22/class22_regression_inference_diagnostics.html)
 <!-- END STAT312 CLASS20-22 LINKS -->
 
+### Class 23: Multiple Linear Regression
+
+- [Multiple Linear Regression (4 problems, 24 guided steps)](https://cwru-stat312-fa26.github.io/Quiz-Generator/Class23/class23_multiple_linear_regression.html)
+
+### Class 24: One-Way ANOVA and Tukey HSD
+
+- [One-Way ANOVA and Tukey HSD (3 problems, 18 guided steps)](https://cwru-stat312-fa26.github.io/Quiz-Generator/Class24/class24_one_way_anova.html)
+
+
 <!-- BEGIN STAT312 CLASS20-22 DETAILS -->
 ## Classes 20–22 Update - November 26, 2026
 

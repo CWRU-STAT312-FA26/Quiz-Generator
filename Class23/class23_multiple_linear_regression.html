@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STAT 312: Multiple Linear Regression</title><style>
+    :root { --navy:#17365d; --blue:#2f6fb0; --pale-blue:#eef5fc; --ink:#1f2937; --muted:#5f6b7a; --success:#16794b; --success-bg:#ecf8f1; --error:#b42318; --error-bg:#fff1f0; --paper:#fff; --gold:#8a6400; --gold-bg:#fff8df; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; color:var(--ink); background:linear-gradient(145deg,#eef4fa 0%,#f8fafc 52%,#edf3f8 100%); font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; line-height:1.55; }
+    .page { width:min(940px,calc(100% - 32px)); margin:36px auto; }
+    .hero { padding:28px 30px; color:white; background:linear-gradient(125deg,var(--navy),#285d93); border-radius:18px 18px 0 0; box-shadow:0 16px 45px rgba(23,54,93,.16); }
+    .eyebrow { margin:0 0 6px; font-size:.78rem; font-weight:750; letter-spacing:.11em; text-transform:uppercase; opacity:.86; }
+    h1 { margin:0; font-size:clamp(1.6rem,4vw,2.25rem); line-height:1.2; }
+    .subtitle { margin:10px 0 0; opacity:.93; }
+    main { padding:28px 30px 32px; background:var(--paper); border-radius:0 0 18px 18px; box-shadow:0 16px 45px rgba(23,54,93,.12); }
+    .status-row,.step-row { display:flex; align-items:center; justify-content:space-between; gap:18px; color:var(--muted); font-size:.94rem; }
+    .status-row { margin-bottom:8px; }
+    .step-row { margin-bottom:14px; color:var(--navy); font-weight:750; }
+    .progress-track { height:8px; margin-bottom:24px; overflow:hidden; background:#e8eef4; border-radius:999px; }
+    .progress-bar { height:100%; width:0; background:linear-gradient(90deg,var(--blue),#60a5d8); transition:width 220ms ease; }
+    .scenario-card { padding:22px 24px; background:#f8fafc; border:1px solid #d8e2ec; border-radius:12px 12px 0 0; }
+    .scenario-card h2 { margin:0 0 8px; color:var(--navy); font-size:1.2rem; }
+    .scenario-card p { margin:8px 0; }
+    .tag { display:inline-block; margin-bottom:9px; padding:3px 9px; color:var(--navy); background:#dbeafe; border-radius:999px; font-size:.77rem; font-weight:750; }
+    .question-card { min-height:145px; padding:22px 24px; background:var(--pale-blue); border-left:5px solid var(--blue); border-radius:0 0 10px 10px; }
+    .question-card h3 { margin:0 0 8px; color:var(--navy); font-size:1.05rem; }
+    .question-card p { margin:0; font-size:1.07rem; }
+    .table-wrap { margin:14px 0; overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; background:#fff; font-size:.98rem; }
+    th,td { padding:8px 11px; border:1px solid #b8c6d6; text-align:center; }
+    thead th { color:#fff; background:var(--navy); }
+    .answer-area { margin-top:22px; }
+    .answer-area label { display:block; margin-bottom:7px; color:var(--navy); font-weight:750; }
+    .answer-area input,.answer-area select { width:min(100%,560px); min-height:46px; padding:10px 13px; color:var(--ink); background:#fff; border:1.5px solid #b8c6d6; border-radius:8px; font:inherit; font-size:1rem; }
+    .answer-area input:focus,.answer-area select:focus { outline:none; border-color:var(--blue); box-shadow:0 0 0 3px rgba(47,111,176,.14); }
+    .answer-area input.correct,.answer-area select.correct { border-color:var(--success); background:var(--success-bg); }
+    .answer-area input.incorrect,.answer-area select.incorrect { border-color:var(--error); background:var(--error-bg); }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
+    button { min-height:42px; padding:9px 16px; border:1px solid transparent; border-radius:8px; font:inherit; font-weight:750; cursor:pointer; }
+    .primary { color:#fff; background:var(--navy); }
+    .secondary { color:var(--navy); background:#fff; border-color:#9fb2c8; }
+    button:hover { filter:brightness(1.05); }
+    button:focus-visible { outline:3px solid rgba(47,111,176,.3); outline-offset:2px; }
+    button:disabled { cursor:not-allowed; opacity:.55; }
+    .feedback { display:none; margin-top:20px; padding:17px 19px; border-radius:10px; }
+    .feedback.show { display:block; }
+    .feedback.correct { color:#0d5f3a; background:var(--success-bg); border:1px solid #abdcc5; }
+    .feedback.incorrect { color:#7b251c; background:var(--error-bg); border:1px solid #f0b6b1; }
+    .feedback.solution { color:#654b00; background:var(--gold-bg); border:1px solid #ead486; }
+    .feedback h3 { margin:0 0 5px; font-size:1rem; }
+    .feedback p { margin:4px 0 0; }
+    .method { font-weight:750; }
+    .completion { display:none; padding:28px; text-align:center; background:var(--pale-blue); border-radius:12px; }
+    .completion.show { display:block; }
+    .completion h2 { color:var(--navy); margin-top:0; }
+    .completion p { font-size:1.08rem; }
+    .quiz.hidden { display:none; }
+    .note { margin:12px 0 0; color:var(--muted); font-size:.88rem; }
+    code { padding:.08em .3em; color:#15365b; background:#e7eff8; border-radius:4px; font-size:.95em; }
+    @media (max-width:620px) { .page { width:min(100% - 20px,940px); margin:10px auto; } .hero,main { padding:22px 18px; } .status-row,.step-row { align-items:flex-start; flex-direction:column; gap:3px; } .scenario-card,.question-card { padding:19px 18px; } th,td { padding:7px 8px; } }
+
+    .section-links { display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:18px;font-size:.88rem; }
+    .section-links a { color:#fff;text-decoration:underline;text-underline-offset:3px; }
+    .section-links a[aria-current="page"] { font-weight:750; }
+    .question-card { min-height:110px; }
+    .scenario-card p { font-size:1.04rem; }
+    .feedback { overflow-wrap:anywhere; }
+    .feedback code { white-space:normal; }
+    .answer-note { font-size:.9rem; }
+
+ [hidden] { display:none !important; }
+ .guide { margin-bottom:24px; border:1px solid #d8e2ec; border-radius:10px; padding:12px 16px; background:#f8fafc; }
+ .guide summary { cursor:pointer; font-weight:750; color:var(--navy); }
+ .guide p { margin:8px 0; }
+ .guide table { margin-top:12px; }
+ .guide th,.guide td { text-align:left; }
+ .case-strip { display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 8px; }
+ .case-item { display:block;padding:8px;border:1px solid #b9c8d9;border-radius:7px;font-size:.8rem;color:var(--muted);text-align:center; }
+ .case-item.current { background:var(--navy);color:white;border-color:var(--navy); }
+ .step-row { margin-top:18px;margin-bottom:8px; }
+ .interval-inputs { display:grid;grid-template-columns:1fr 1fr;gap:14px; }
+ .answer-area input,.answer-area select { width:100%;max-width:100%; }
+ .answer-area fieldset { margin:0;padding:0;border:0; }
+ .answer-area legend { color:var(--navy);font-weight:750;margin-bottom:8px; }
+ .answer-area label.choice-option { display:flex;align-items:flex-start;gap:12px;padding:12px 14px;margin-bottom:10px;border:1px solid #b8c6d6;border-radius:8px;font-weight:400;color:var(--ink);cursor:pointer; }
+ .answer-area label.choice-option:focus-within { outline:2px solid var(--blue);outline-offset:2px; }
+ .answer-area input[type=radio] { flex:0 0 18px;width:18px;min-height:18px;height:18px;padding:0;margin:4px 0 0;accent-color:var(--navy); }
+ .answer-area input { font-variant-numeric:tabular-nums; }
+ caption { text-align:left;color:var(--muted);padding:0 0 7px;font-size:.89rem; }
+ .feedback p { margin:9px 0; }
+ .feedback h4,.review h4 { color:var(--navy);margin:18px 0 6px; }
+ .feedback td,.review td { text-align:left; }
+ .feedback th,.review th { text-align:left; }
+ .calculator { margin-top:18px;padding:0 14px 12px;background:#fff;border:1px solid #d8e2ec;border-radius:8px; }
+ .interval-answer { font-size:1.1rem; }
+ .review { margin-top:20px;padding:14px 17px;border:1px solid #c7d4e2;border-radius:10px;background:#f8fafc; }
+ .review summary { color:var(--navy);font-weight:750;cursor:pointer; }
+ .review-content { overflow-wrap:anywhere; }
+ .scenario-card h2:focus { outline:none; }
+ .footer-note { margin-top:20px;font-size:.85rem;color:var(--muted); }
+ @media(max-width:620px) { .case-strip { grid-template-columns:1fr 1fr; } .interval-inputs { grid-template-columns:1fr; } .guide { padding:12px; } }
+ @media(prefers-reduced-motion:reduce) { .progress-bar { transition:none; } }
+
+math { font-size:1.03em; } .case-strip { grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); } .section-links { line-height:1.6; } .choice-option span { min-width:0; } .formula { overflow-x:auto; padding:5px 0; } .scenario-card math,.question-card math { white-space:nowrap; }
+
+.math-inline {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: middle;
+}
+.r-output {
+  overflow-x: auto;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #c7d4e2;
+  border-radius: 8px;
+  font-size: .9rem;
+}
+.residual-figure { margin: 14px 0 0; }
+.residual-figure img {
+  display: block;
+  width: min(100%, 610px);
+  height: auto;
+  border: 1px solid #c7d4e2;
+  border-radius: 8px;
+}
+</style>
+</head>
+<body><div class="page">
+<header class="hero">
+  <p class="eyebrow">STAT 312 · Class 23 · 4 Problems</p>
+  <h1>Multiple Linear Regression</h1><p class="subtitle">Read an R model summary and interpret adjusted associations.</p>
+  <nav class="section-links" aria-label="Class 23 and 24 practice"><a href="../Class23/class23_multiple_linear_regression.html" aria-current="page">Multiple Linear Regression</a> <a href="../Class24/class24_one_way_anova.html">One-Way ANOVA and Tukey HSD</a></nav>
+</header>
+<main>
+<details class="guide"><summary>How to use the regression output</summary><p>Use the same model summary throughout each problem. Use Multiple R-squared for R² and the specified coefficient row for the individual test and interval. Enter each interval as two endpoints separated by a comma.</p></details>
+<section id="quiz">
+<div class="status-row"><span id="problemNumber"></span><span id="scoreDisplay" aria-live="polite"></span></div>
+<div id="progressTrack" class="progress-track" role="progressbar" aria-label="Completed guided steps"
+ aria-valuemin="0" aria-valuemax="24" aria-valuenow="0"><div id="progressBar" class="progress-bar"></div></div>
+<div class="case-strip" aria-label="Practice categories"><span id="case-models" class="case-item">Regression models</span></div>
+<article class="scenario-card"><span id="sourceTag" class="tag"></span>
+ <h2 id="scenarioTitle" tabindex="-1"></h2><div id="scenarioText"></div></article>
+<div class="step-row"><span id="stepNumber"></span><span id="stepLabel"></span></div>
+<article class="question-card"><h3>Question</h3><div id="questionText"></div></article>
+<div id="answerArea" class="answer-area">
+<fieldset id="choiceArea" aria-describedby="answerNote"><legend>Your answer</legend>
+<label class="choice-option" for="choice0"><input id="choice0" type="radio" name="answerChoice"><span id="choiceText0"></span></label>
+<label class="choice-option" for="choice1"><input id="choice1" type="radio" name="answerChoice"><span id="choiceText1"></span></label>
+<label class="choice-option" for="choice2"><input id="choice2" type="radio" name="answerChoice"><span id="choiceText2"></span></label>
+<label class="choice-option" for="choice3"><input id="choice3" type="radio" name="answerChoice"><span id="choiceText3"></span></label>
+</fieldset>
+<div id="numericArea" hidden><label id="answerLabel" for="answerInput">Your numerical answer</label>
+ <input id="answerInput" type="text" autocomplete="off" spellcheck="false" aria-describedby="answerNote"></div>
+<p id="answerNote" class="note answer-note"></p>
+</div>
+<div class="actions"><button id="checkButton" class="primary" type="button">Check Answer</button>
+<button id="showButton" class="secondary" type="button">Show Solution</button>
+<button id="nextButton" class="secondary" type="button" disabled>Next Step</button></div>
+<div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+<details id="workedReview" class="review" hidden><summary>Review the complete worked solution for this problem</summary>
+<div id="reviewContent" class="review-content"></div></details>
+<p class="note">The 4 problems appear in fixed order. Complete the linked steps in order.
+Each step permits one scored attempt. Blank or invalid input does not use an attempt.
+Show Solution earns no point. Numerical answers use four decimal places, except integer degrees of freedom.
+Reloading resets your progress.</p>
+<p id="sourceNote" class="footer-note"></p>
+</section>
+<section id="completion" class="completion show" hidden aria-live="polite">
+<h2>Practice Complete</h2><p id="finalScore"></p>
+<button id="restartButton" class="primary" type="button">Restart from Problem 1</button></section>
+<noscript><p>This quiz requires JavaScript. Enable JavaScript and reopen the file.</p></noscript>
+<p class="footer-note">Based on the STAT 312 Class 23 lecture. Scenarios use simulated data for practice. The quiz works offline.</p>
+</main></div>
+<script id="quizData" type="application/json">{"slug":"multiple-regression","classLabel":"Class 23","folder":"Class23","file":"class23_multiple_linear_regression.html","title":"Multiple Linear Regression","subtitle":"Read an R model summary and interpret adjusted associations.","guideTitle":"How to use the regression output","guide":"\u003cp>Use the same model summary throughout each problem. Use Multiple R-squared for R² and the specified coefficient row for the individual test and interval. Enter each interval as two endpoints separated by a comma.\u003c/p>","groups":[["models","Regression models"]],"problems":[{"id":"23.01","group":"models","title":"Electricity generation at a solar array","tag":"Multiple regression","scenario":"\u003cp>An engineer records daily electricity generation (kWh), peak sun-hours, and mean panel operating temperature (°C) on 28 independently sampled days at a solar array.\u003c/p>\u003cp>The analyst fits a multiple linear regression with an intercept. Assume the usual normal-error regression conditions hold.\u003c/p>\u003cpre class=\"r-output\" aria-label=\"R regression summary\" tabindex=\"0\">Call:\nlm(formula = energy_kwh ~ sun_hours + panel_temp, data = solar)\n\nResiduals:\n        Min          1Q      Median          3Q         Max \n-10.1523412  -3.9645715   0.1574396   4.7511921  11.4876424 \n\nCoefficients:\n               Estimate  Std. Error  t value   Pr(\u0026gt;|t|)    \n(Intercept) 12.01726326  7.48776548  1.60492   0.121071    \nsun_hours   12.36082834  0.72602202 17.02542 2.9034e-15 ***\npanel_temp  -0.30407907  0.16893268 -1.80000   0.083941 .  \n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1\n\nResidual standard error: 5.912253 on 25 degrees of freedom\nMultiple R-squared:  0.92316554,\tAdjusted R-squared:  0.91701878 \nF-statistic: 150.18741 on 2 and 25 DF,  p-value: 1.1734124e-14\u003c/pre>","steps":[{"kind":"choice","label":"Overall F test","prompt":"What conclusion follows from the overall F test at α = 0.05?","options":[{"value":"0","text":"Reject the null. The data provide evidence that at least one population slope for peak sun-hours and panel temperature differs from zero."},{"value":"1","text":"Fail to reject the null. The data give insufficient evidence that any population slope differs from zero."},{"value":"3","text":"The F test gives a decision about whether the intercept equals zero."},{"value":"2","text":"The F test identifies which particular predictor has a nonzero population slope."}],"answer":"0","solution":"\u003cp>The overall null sets all population slopes to zero. R reports p = 1.1734124e-14. Compare it with α = 0.05. Reject the null. The data provide evidence that at least one population slope for peak sun-hours and panel temperature differs from zero.\u003c/p>"},{"kind":"choice","label":"Interpret R²","prompt":"What does Multiple R-squared mean in this example?","options":[{"value":"0","text":"The fitted model accounts for about 92.32% of the observed variation in daily electricity generation."},{"value":"1","text":"About 92.32% of the observed values of daily electricity generation exactly equal their fitted values."},{"value":"3","text":"The individual prediction error is at most 92.32% of the observed daily electricity generation."},{"value":"2","text":"The fitted model accounts for about 92.32% of the observed variation in all predictors combined."}],"answer":"0","solution":"\u003cp>Multiple R-squared is SSR divided by SST for the response. Here the model with peak sun-hours and panel temperature accounts for about 92.32% of the observed variation in daily electricity generation.\u003c/p>"},{"kind":"choice","label":"Interpret a slope estimate","prompt":"What does the Estimate in the \u003ccode>sun_hours\u003c/code> row mean?","options":[{"value":"0","text":"With panel operating temperature held fixed, one additional peak sun-hour corresponds to an estimated increase of about 12.361 kWh in mean daily electricity generation."},{"value":"2","text":"The estimate gives the mean daily electricity generation when every predictor equals zero."},{"value":"3","text":"The estimate gives the slope for peak sunlight from a simple regression using that predictor alone."},{"value":"1","text":"With panel operating temperature held fixed, one additional peak sun-hour produces that same change in every individual measurement of daily electricity generation."}],"answer":"0","solution":"\u003cp>The sun_hours coefficient gives the fitted mean change per predictor unit, with panel operating temperature held fixed. Its units are kWh per peak sun-hour.\u003c/p>"},{"kind":"choice","label":"Test a population coefficient","prompt":"Test \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>β\u003c/mi>\u003cmi>j\u003c/mi>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmn>0\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\beta_j=0\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> against \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmi>a\u003c/mi>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>β\u003c/mi>\u003cmi>j\u003c/mi>\u003c/msub>\u003cmo>≠\u003c/mo>\u003cmn>0\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_a:\\beta_j\\ne0\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> for \u003ccode>sun_hours\u003c/code> at α = 0.05. Use the two-sided p-value in the \u003ccode>sun_hours\u003c/code> row. Which conclusion is correct?","options":[{"value":"3","text":"The coefficient test establishes that peak sunlight alone causes changes in daily electricity generation."},{"value":"1","text":"Fail to reject the null. The data give insufficient evidence that peak sunlight is linearly associated with mean daily electricity generation after accounting for panel operating temperature."},{"value":"0","text":"Reject the null. The data provide evidence that peak sunlight is linearly associated with mean daily electricity generation after accounting for panel operating temperature."},{"value":"2","text":"The coefficient test determines whether all the population slopes are zero."}],"answer":"0","solution":"\u003cp>The row gives two-sided p ≈ 2.90344e-15. Reject the null. The data provide evidence that peak sunlight is linearly associated with mean daily electricity generation after accounting for panel operating temperature.\u003c/p>"},{"kind":"interval","label":"Calculate a 95% confidence interval","prompt":"Find the 95% confidence interval for the population slope of \u003ccode>sun_hours\u003c/code> using its Estimate, Std. Error, and \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsup>\u003cmi>t\u003c/mi>\u003cmo>*\u003c/mo>\u003c/msup>\u003cmo>=\u003c/mo>\u003cmn>2.05953855\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">t^*=2.05953855\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> (25 residual degrees of freedom).","answer":[10.8656,13.8561],"exactAnswer":[10.865558001661128,13.85609867833887],"displayAnswer":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmn>10.8656\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmn>13.8561\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(10.8656,\\ 13.8561)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>","tolerance":0.0001,"solution":"\u003cp>\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmover>\u003cmi>β\u003c/mi>\u003cmo accent=\"true\">̂\u003c/mo>\u003c/mover>\u003cmi>j\u003c/mi>\u003c/msub>\u003cmo>±\u003c/mo>\u003cmsup>\u003cmi>t\u003c/mi>\u003cmo>*\u003c/mo>\u003c/msup>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmo>≈\u003c/mo>\u003cmn>12.36082834\u003c/mn>\u003cmo>±\u003c/mo>\u003cmn>2.05953855\u003c/mn>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmn>0.72602202\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003cmo>≈\u003c/mo>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmn>10.8656\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>13.8561\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\hat\\beta_j\\pm t^*SE\\approx 12.36082834\\pm 2.05953855(0.72602202)\\approx(10.8656,13.8561)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> kWh per peak sun-hour. Use the positive critical t multiplier.\u003c/p>"},{"kind":"choice","label":"Interpret the confidence interval","prompt":"Which statement interprets the 95% interval for the population slope of \u003ccode>sun_hours\u003c/code>?","options":[{"value":"0","text":"We are 95% confident that the population slope for peak sunlight, with panel operating temperature held fixed, is in \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmn>10.8656\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmn>13.8561\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(10.8656,\\ 13.8561)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> kWh per peak sun-hour."},{"value":"2","text":"We are 95% confident those endpoints contain the mean daily electricity generation when every predictor equals zero."},{"value":"1","text":"About 95% of individual measurements of daily electricity generation are inside those endpoints."},{"value":"3","text":"The endpoints estimate the slope for peak sunlight in a simple regression that ignores the other predictors."}],"answer":"0","solution":"\u003cp>We are 95% confident that the population slope for peak sunlight, with panel operating temperature held fixed, is in \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmn>10.8656\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmn>13.8561\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(10.8656,\\ 13.8561)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> kWh per peak sun-hour. The interval excludes zero, in agreement with rejection at 5%.\u003c/p>"}],"source":"Hypothetical data generated and fitted in R. Class 23, slides 14 and 22–27, 37–41.","fullSolution":"\u003ch4>1. Overall F test\u003c/h4>\u003cp>The overall null sets all population slopes to zero. R reports p = 1.1734124e-14. Compare it with α = 0.05. Reject the null. The data provide evidence that at least one population slope for peak sun-hours and panel temperature differs from zero.\u003c/p>\u003ch4>2. Interpret R²\u003c/h4>\u003cp>Multiple R-squared is SSR divided by SST for the response. Here the model with peak sun-hours and panel temperature accounts for about 92.32% of the observed variation in daily electricity generation.\u003c/p>\u003ch4>3. Interpret a slope estimate\u003c/h4>\u003cp>The sun_hours coefficient gives the fitted mean change per predictor unit, with panel operating temperature held fixed. Its units are kWh per peak sun-hour.\u003c/p>\u003ch4>4. Test a population coefficient\u003c/h4>\u003cp>The row gives two-sided p ≈ 2.90344e-15. Reject the null. The data provide evidence that peak sunlight is linearly associated with mean daily electricity generation after accounting for panel operating temperature.\u003c/p>\u003ch4>5. Calculate a 95% confidence interval\u003c/h4>\u003cp>\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmover>\u003cmi>β\u003c/mi>\u003cmo accent=\"true\">̂\u003c/mo>\u003c/mover>\u003cmi>j\u003c/mi>\u003c/msub>\u003cmo>±\u003c/mo>\u003cmsup>\u003cmi>t\u003c/mi>\u003cmo>*\u003c/mo>\u003c/msup>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmo>≈\u003c/mo>\u003cmn>12.36082834\u003c/mn>\u003cmo>±\u003c/mo>\u003cmn>2.05953855\u003c/mn>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmn>0.72602202\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003cmo>≈\u003c/mo>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmn>10.8656\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>13.8561\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\hat\\beta_j\\pm t^*SE\\approx 12.36082834\\pm 2.05953855(0.72602202)\\approx(10.8656,13.8561)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> kWh per peak sun-hour. Use the positive critical t multiplier.\u003c/p>\u003ch4>6. Interpret the confidence interval\u003c/h4>\u003cp>We are 95% confident that the population slope for peak sunlight, with panel operating temperature held fixed, is in \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmn>10.8656\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmn>13.8561\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(10.8656,\\ 13.8561)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> kWh per peak sun-hour. The interval excludes zero, in agreement with rejection at 5%.\u003c/p>","raw":null},{"id":"23.02","group":"models","title":"Electricity use at a chilled-water plant","tag":"Multiple regression","scenario":"\u003cp>A facilities team records daily electricity use (kWh), cooling load (ton-hours), outdoor temperature (°C), and pump operating time (hours) on 34 independently sampled days.\u003c/p>\u003cp>The analyst fits a multiple linear regression with an intercept. Assume the usual normal-error regression conditions hold.\u003c/p>\u003cpre class=\"r-output\" aria-label=\"R regression summary\" tabindex=\"0\">Call:\nlm(formula = electricity_kwh ~ cooling_load + outdoor_temp + \n    pump_hours, data = cooling)\n\nResiduals:\n        Min          1Q      Median          3Q         Max \n-19.5145989  -8.2916457   1.7949704   7.5974945  18.1584764 \n\nCoefficients:\n                 Estimate   Std. Error  t value   Pr(\u0026gt;|t|)    \n(Intercept)  19.585918170 13.399374941  1.46170    0.15422    \ncooling_load  0.678642347  0.020814315 32.60460 \u0026lt; 2.22e-16 ***\noutdoor_temp  0.428139323  0.408804706  1.04730    0.30333    \npump_hours    3.217431509  0.638524327  5.03886 2.0876e-05 ***\n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1\n\nResidual standard error: 10.62236 on 30 degrees of freedom\nMultiple R-squared:  0.97588864,\tAdjusted R-squared:  0.9734775 \nF-statistic: 404.74218 on 3 and 30 DF,  p-value: \u0026lt; 2.22045e-16\u003c/pre>","steps":[{"kind":"choice","label":"Overall F test","prompt":"What conclusion follows from the overall F test at α = 0.05?","options":[{"value":"0","text":"Reject the null. The data provide evidence that at least one population slope for cooling load, outdoor temperature, and pump operating time differs from zero."},{"value":"2","text":"The F test identifies which particular predictor has a nonzero population slope."},{"value":"3","text":"The F test gives a decision about whether the intercept equals zero."},{"value":"1","text":"Fail to reject the null. The data give insufficient evidence that any population slope differs from zero."}],"answer":"0","solution":"\u003cp>The overall null sets all population slopes to zero. R reports p \u0026lt; 2.22045e-16. Compare it with α = 0.05. Reject the null. The data provide evidence that at least one population slope for cooling load, outdoor temperature, and pump operating time differs from zero.\u003c/p>"},{"kind":"choice","label":"Interpret R²","prompt":"What does Multiple R-squared mean in this example?","options":[{"value":"1","text":"About 97.59% of the observed values of daily electricity use exactly equal their fitted values."},{"value":"2","text":"The fitted model accounts for about 97.59% of the observed variation in all predictors combined."},{"value":"3","text":"The individual prediction error is at most 97.59% of the observed daily electricity use."},{"value":"0","text":"The fitted model accounts for about 97.59% of the observed variation in daily electricity use."}],"answer":"0","solution":"\u003cp>Multiple R-squared is SSR divided by SST for the response. Here the model with cooling load, outdoor temperature, and pump operating time accounts for about 97.59% of the observed variation in daily electricity use.\u003c/p>"},{"kind":"choice","label":"Interpret a slope estimate","prompt":"What does the Estimate in the \u003ccode>outdoor_temp\u003c/code> row mean?","options":[{"value":"2","text":"The estimate gives the mean daily electricity use when every predictor equals zero."},{"value":"1","text":"With cooling load and pump operating time held fixed, a 1 °C increase in outdoor temperature produces that same change in every individual measurement of daily electricity use."},{"value":"3","text":"The estimate gives the slope for outdoor temperature from a simple regression using that predictor alone."},{"value":"0","text":"With cooling load and pump operating time held fixed, a 1 °C increase in outdoor temperature corresponds to an estimated increase of about 0.428 kWh in mean daily electricity use."}],"answer":"0","solution":"\u003cp>The outdoor_temp coefficient gives the fitted mean change per predictor unit, with cooling load and pump operating time held fixed. Its units are kWh per °C.\u003c/p>"},{"kind":"choice","label":"Test a population coefficient","prompt":"Test \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>β\u003c/mi>\u003cmi>j\u003c/mi>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmn>0\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\beta_j=0\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> against \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmi>a\u003c/mi>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>β\u003c/mi>\u003cmi>j\u003c/mi>\u003c/msub>\u003cmo>≠\u003c/mo>\u003cmn>0\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_a:\\beta_j\\ne0\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> for \u003ccode>outdoor_temp\u003c/code> at α = 0.05. Use the two-sided p-value in the \u003ccode>outdoor_temp\u003c/code> row. Which conclusion is correct?","options":[{"value":"2","text":"The coefficient test determines whether all the population slopes are zero."},{"value":"1","text":"Reject the null. The data provide evidence that outdoor temperature is linearly associated with mean daily electricity use after accounting for cooling load and pump operating time."},{"value":"0","text":"Fail to reject the null. The data give insufficient evidence that outdoor temperature is linearly associated with mean daily electricity use after accounting for cooling load and pump operating time."},{"value":"3","text":"The coefficient test establishes that outdoor temperature alone causes changes in daily electricity use."}],"answer":"0","solution":"\u003cp>The row gives two-sided p ≈ 0.303328. Fail to reject the null. The data give insufficient evidence that outdoor temperature is linearly associated with mean daily electricity use after accounting for cooling load and pump operating time.\u003c/p>"},{"kind":"interval","label":"Calculate a 95% confidence interval","prompt":"Find the 95% confidence interval for the population slope of \u003ccode>outdoor_temp\u003c/code> using its Estimate, Std. Error, and \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsup>\u003cmi>t\u003c/mi>\u003cmo>*\u003c/mo>\u003c/msup>\u003cmo>=\u003c/mo>\u003cmn>2.04227246\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">t^*=2.04227246\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> (30 residual degrees of freedom).","answer":[-0.4068,1.263],"exactAnswer":[-0.40675126958219676,1.2630299155821967],"displayAnswer":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>0.4068\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmn>1.2630\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(-0.4068,\\ 1.2630)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>","tolerance":0.0001,"solution":"\u003cp>\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmover>\u003cmi>β\u003c/mi>\u003cmo accent=\"true\">̂\u003c/mo>\u003c/mover>\u003cmi>j\u003c/mi>\u003c/msub>\u003cmo>±\u003c/mo>\u003cmsup>\u003cmi>t\u003c/mi>\u003cmo>*\u003c/mo>\u003c/msup>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmo>≈\u003c/mo>\u003cmn>0.428139323\u003c/mn>\u003cmo>±\u003c/mo>\u003cmn>2.04227246\u003c/mn>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmn>0.408804706\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003cmo>≈\u003c/mo>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>0.4068\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>1.2630\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\hat\\beta_j\\pm t^*SE\\approx 0.428139323\\pm 2.04227246(0.408804706)\\approx(-0.4068,1.2630)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> kWh per °C. Use the positive critical t multiplier.\u003c/p>"},{"kind":"choice","label":"Interpret the confidence interval","prompt":"Which statement interprets the 95% interval for the population slope of \u003ccode>outdoor_temp\u003c/code>?","options":[{"value":"0","text":"We are 95% confident that the population slope for outdoor temperature, with cooling load and pump operating time held fixed, is in \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>0.4068\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmn>1.2630\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(-0.4068,\\ 1.2630)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> kWh per °C."},{"value":"1","text":"About 95% of individual measurements of daily electricity use are inside those endpoints."},{"value":"3","text":"The endpoints estimate the slope for outdoor temperature in a simple regression that ignores the other predictors."},{"value":"2","text":"We are 95% confident those endpoints contain the mean daily electricity use when every predictor equals zero."}],"answer":"0","solution":"\u003cp>We are 95% confident that the population slope for outdoor temperature, with cooling load and pump operating time held fixed, is in \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>0.4068\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmn>1.2630\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(-0.4068,\\ 1.2630)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> kWh per °C. The interval includes zero, in agreement with failure to reject at 5%.\u003c/p>"}],"source":"Hypothetical data generated and fitted in R. Class 23, slides 14 and 22–27, 37–41.","fullSolution":"\u003ch4>1. Overall F test\u003c/h4>\u003cp>The overall null sets all population slopes to zero. R reports p \u0026lt; 2.22045e-16. Compare it with α = 0.05. Reject the null. The data provide evidence that at least one population slope for cooling load, outdoor temperature, and pump operating time differs from zero.\u003c/p>\u003ch4>2. Interpret R²\u003c/h4>\u003cp>Multiple R-squared is SSR divided by SST for the response. Here the model with cooling load, outdoor temperature, and pump operating time accounts for about 97.59% of the observed variation in daily electricity use.\u003c/p>\u003ch4>3. Interpret a slope estimate\u003c/h4>\u003cp>The outdoor_temp coefficient gives the fitted mean change per predictor unit, with cooling load and pump operating time held fixed. Its units are kWh per °C.\u003c/p>\u003ch4>4. Test a population coefficient\u003c/h4>\u003cp>The row gives two-sided p ≈ 0.303328. Fail to reject the null. The data give insufficient evidence that outdoor temperature is linearly associated with mean daily electricity use after accounting for cooling load and pump operating time.\u003c/p>\u003ch4>5. Calculate a 95% confidence interval\u003c/h4>\u003cp>\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmover>\u003cmi>β\u003c/mi>\u003cmo accent=\"true\">̂\u003c/mo>\u003c/mover>\u003cmi>j\u003c/mi>\u003c/msub>\u003cmo>±\u003c/mo>\u003cmsup>\u003cmi>t\u003c/mi>\u003cmo>*\u003c/mo>\u003c/msup>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmo>≈\u003c/mo>\u003cmn>0.428139323\u003c/mn>\u003cmo>±\u003c/mo>\u003cmn>2.04227246\u003c/mn>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmn>0.408804706\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003cmo>≈\u003c/mo>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>0.4068\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>1.2630\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\hat\\beta_j\\pm t^*SE\\approx 0.428139323\\pm 2.04227246(0.408804706)\\approx(-0.4068,1.2630)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> kWh per °C. Use the positive critical t multiplier.\u003c/p>\u003ch4>6. Interpret the confidence interval\u003c/h4>\u003cp>We are 95% confident that the population slope for outdoor temperature, with cooling load and pump operating time held fixed, is in \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>0.4068\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmn>1.2630\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(-0.4068,\\ 1.2630)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> kWh per °C. The interval includes zero, in agreement with failure to reject at 5%.\u003c/p>","raw":null},{"id":"23.03","group":"models","title":"Bicycle stopping distance","tag":"Multiple regression","scenario":"\u003cp>An engineer records stopping distance (m), starting speed (km/h), tire tread depth (mm), and brake pad temperature (°C) in 30 independent bicycle brake trials on a dry track.\u003c/p>\u003cp>The analyst fits a multiple linear regression with an intercept. Assume the usual normal-error regression conditions hold.\u003c/p>\u003cpre class=\"r-output\" aria-label=\"R regression summary\" tabindex=\"0\">Call:\nlm(formula = distance_m ~ speed_kmh + tread_mm + pad_temp, data = brakes)\n\nResiduals:\n         Min           1Q       Median           3Q          Max \n-2.645025087 -0.460350555 -0.010930888  0.527264225  1.997648662 \n\nCoefficients:\n                Estimate   Std. Error  t value   Pr(\u0026gt;|t|)    \n(Intercept)  1.670215353  1.723055885  0.96933 0.34131044    \nspeed_kmh    0.403660928  0.046066106  8.76264 3.0769e-09 ***\ntread_mm    -0.787293541  0.176140874 -4.46968 0.00013627 ***\npad_temp     0.027743071  0.019161170  1.44788 0.15960279    \n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1\n\nResidual standard error: 1.019036 on 26 degrees of freedom\nMultiple R-squared:  0.77055162,\tAdjusted R-squared:  0.7440768 \nF-statistic: 29.105082 on 3 and 26 DF,  p-value: 1.8134193e-08\u003c/pre>","steps":[{"kind":"choice","label":"Overall F test","prompt":"What conclusion follows from the overall F test at α = 0.05?","options":[{"value":"2","text":"The F test identifies which particular predictor has a nonzero population slope."},{"value":"1","text":"Fail to reject the null. The data give insufficient evidence that any population slope differs from zero."},{"value":"3","text":"The F test gives a decision about whether the intercept equals zero."},{"value":"0","text":"Reject the null. The data provide evidence that at least one population slope for starting speed, tire tread depth, and brake pad temperature differs from zero."}],"answer":"0","solution":"\u003cp>The overall null sets all population slopes to zero. R reports p = 1.8134193e-08. Compare it with α = 0.05. Reject the null. The data provide evidence that at least one population slope for starting speed, tire tread depth, and brake pad temperature differs from zero.\u003c/p>"},{"kind":"choice","label":"Interpret R²","prompt":"What does Multiple R-squared mean in this example?","options":[{"value":"0","text":"The fitted model accounts for about 77.06% of the observed variation in stopping distance."},{"value":"1","text":"About 77.06% of the observed values of stopping distance exactly equal their fitted values."},{"value":"2","text":"The fitted model accounts for about 77.06% of the observed variation in all predictors combined."},{"value":"3","text":"The individual prediction error is at most 77.06% of the observed stopping distance."}],"answer":"0","solution":"\u003cp>Multiple R-squared is SSR divided by SST for the response. Here the model with starting speed, tire tread depth, and brake pad temperature accounts for about 77.06% of the observed variation in stopping distance.\u003c/p>"},{"kind":"choice","label":"Interpret a slope estimate","prompt":"What does the Estimate in the \u003ccode>tread_mm\u003c/code> row mean?","options":[{"value":"2","text":"The estimate gives the mean stopping distance when every predictor equals zero."},{"value":"3","text":"The estimate gives the slope for tire tread depth from a simple regression using that predictor alone."},{"value":"1","text":"With starting speed and brake pad temperature held fixed, a 1 mm increase in tire tread depth produces that same change in every individual measurement of stopping distance."},{"value":"0","text":"With starting speed and brake pad temperature held fixed, a 1 mm increase in tire tread depth corresponds to an estimated decrease of about 0.787 m in mean stopping distance."}],"answer":"0","solution":"\u003cp>The tread_mm coefficient gives the fitted mean change per predictor unit, with starting speed and brake pad temperature held fixed. Its units are m per mm.\u003c/p>"},{"kind":"choice","label":"Test a population coefficient","prompt":"Test \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>β\u003c/mi>\u003cmi>j\u003c/mi>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmn>0\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\beta_j=0\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> against \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmi>a\u003c/mi>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>β\u003c/mi>\u003cmi>j\u003c/mi>\u003c/msub>\u003cmo>≠\u003c/mo>\u003cmn>0\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_a:\\beta_j\\ne0\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> for \u003ccode>tread_mm\u003c/code> at α = 0.05. Use the observed t value and the positive critical value 2.05552944. Which conclusion is correct?","options":[{"value":"1","text":"Fail to reject the null. The data give insufficient evidence that tire tread depth is linearly associated with mean stopping distance after accounting for starting speed and brake pad temperature."},{"value":"3","text":"The coefficient test establishes that tire tread depth alone causes changes in stopping distance."},{"value":"2","text":"The coefficient test determines whether all the population slopes are zero."},{"value":"0","text":"Reject the null. The data provide evidence that tire tread depth is linearly associated with mean stopping distance after accounting for starting speed and brake pad temperature."}],"answer":"0","solution":"\u003cp>The observed t is -4.46968 and the two-sided rejection rule is \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">|\u003c/mo>\u003cmi>t\u003c/mi>\u003cmo stretchy=\"false\" form=\"prefix\">|\u003c/mo>\u003cmo>\u0026gt;\u003c/mo>\u003cmn>2.05552944\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">|t|\u0026gt;2.05552944\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> using 26 residual degrees of freedom. Reject the null. The data provide evidence that tire tread depth is linearly associated with mean stopping distance after accounting for starting speed and brake pad temperature.\u003c/p>"},{"kind":"interval","label":"Calculate a 95% confidence interval","prompt":"Find the 95% confidence interval for the population slope of \u003ccode>tread_mm\u003c/code> using its Estimate, Std. Error, and \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsup>\u003cmi>t\u003c/mi>\u003cmo>*\u003c/mo>\u003c/msup>\u003cmo>=\u003c/mo>\u003cmn>2.05552944\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">t^*=2.05552944\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> (26 residual degrees of freedom).","answer":[-1.1494,-0.4252],"exactAnswer":[-1.1493562930943306,-0.4252307889056695],"displayAnswer":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>1.1494\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmo>−\u003c/mo>\u003cmn>0.4252\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(-1.1494,\\ -0.4252)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>","tolerance":0.0001,"solution":"\u003cp>\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmover>\u003cmi>β\u003c/mi>\u003cmo accent=\"true\">̂\u003c/mo>\u003c/mover>\u003cmi>j\u003c/mi>\u003c/msub>\u003cmo>±\u003c/mo>\u003cmsup>\u003cmi>t\u003c/mi>\u003cmo>*\u003c/mo>\u003c/msup>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmo>≈\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>0.787293541\u003c/mn>\u003cmo>±\u003c/mo>\u003cmn>2.05552944\u003c/mn>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmn>0.176140874\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003cmo>≈\u003c/mo>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>1.1494\u003c/mn>\u003cmo>,\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>0.4252\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\hat\\beta_j\\pm t^*SE\\approx -0.787293541\\pm 2.05552944(0.176140874)\\approx(-1.1494,-0.4252)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> m per mm. Use the positive critical t multiplier.\u003c/p>"},{"kind":"choice","label":"Interpret the confidence interval","prompt":"Which statement interprets the 95% interval for the population slope of \u003ccode>tread_mm\u003c/code>?","options":[{"value":"0","text":"We are 95% confident that the population slope for tire tread depth, with starting speed and brake pad temperature held fixed, is in \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>1.1494\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmo>−\u003c/mo>\u003cmn>0.4252\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(-1.1494,\\ -0.4252)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> m per mm."},{"value":"1","text":"About 95% of individual measurements of stopping distance are inside those endpoints."},{"value":"3","text":"The endpoints estimate the slope for tire tread depth in a simple regression that ignores the other predictors."},{"value":"2","text":"We are 95% confident those endpoints contain the mean stopping distance when every predictor equals zero."}],"answer":"0","solution":"\u003cp>We are 95% confident that the population slope for tire tread depth, with starting speed and brake pad temperature held fixed, is in \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>1.1494\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmo>−\u003c/mo>\u003cmn>0.4252\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(-1.1494,\\ -0.4252)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> m per mm. The interval excludes zero, in agreement with rejection at 5%.\u003c/p>"}],"source":"Hypothetical data generated and fitted in R. Class 23, slides 14 and 22–27, 37–41.","fullSolution":"\u003ch4>1. Overall F test\u003c/h4>\u003cp>The overall null sets all population slopes to zero. R reports p = 1.8134193e-08. Compare it with α = 0.05. Reject the null. The data provide evidence that at least one population slope for starting speed, tire tread depth, and brake pad temperature differs from zero.\u003c/p>\u003ch4>2. Interpret R²\u003c/h4>\u003cp>Multiple R-squared is SSR divided by SST for the response. Here the model with starting speed, tire tread depth, and brake pad temperature accounts for about 77.06% of the observed variation in stopping distance.\u003c/p>\u003ch4>3. Interpret a slope estimate\u003c/h4>\u003cp>The tread_mm coefficient gives the fitted mean change per predictor unit, with starting speed and brake pad temperature held fixed. Its units are m per mm.\u003c/p>\u003ch4>4. Test a population coefficient\u003c/h4>\u003cp>The observed t is -4.46968 and the two-sided rejection rule is \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">|\u003c/mo>\u003cmi>t\u003c/mi>\u003cmo stretchy=\"false\" form=\"prefix\">|\u003c/mo>\u003cmo>\u0026gt;\u003c/mo>\u003cmn>2.05552944\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">|t|\u0026gt;2.05552944\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> using 26 residual degrees of freedom. Reject the null. The data provide evidence that tire tread depth is linearly associated with mean stopping distance after accounting for starting speed and brake pad temperature.\u003c/p>\u003ch4>5. Calculate a 95% confidence interval\u003c/h4>\u003cp>\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmover>\u003cmi>β\u003c/mi>\u003cmo accent=\"true\">̂\u003c/mo>\u003c/mover>\u003cmi>j\u003c/mi>\u003c/msub>\u003cmo>±\u003c/mo>\u003cmsup>\u003cmi>t\u003c/mi>\u003cmo>*\u003c/mo>\u003c/msup>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmo>≈\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>0.787293541\u003c/mn>\u003cmo>±\u003c/mo>\u003cmn>2.05552944\u003c/mn>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmn>0.176140874\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003cmo>≈\u003c/mo>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>1.1494\u003c/mn>\u003cmo>,\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>0.4252\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\hat\\beta_j\\pm t^*SE\\approx -0.787293541\\pm 2.05552944(0.176140874)\\approx(-1.1494,-0.4252)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> m per mm. Use the positive critical t multiplier.\u003c/p>\u003ch4>6. Interpret the confidence interval\u003c/h4>\u003cp>We are 95% confident that the population slope for tire tread depth, with starting speed and brake pad temperature held fixed, is in \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>1.1494\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmo>−\u003c/mo>\u003cmn>0.4252\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(-1.1494,\\ -0.4252)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> m per mm. The interval excludes zero, in agreement with rejection at 5%.\u003c/p>","raw":null},{"id":"23.04","group":"models","title":"Seal strength on a packaging line","tag":"Multiple regression","scenario":"\u003cp>A packaging engineer measures seal strength (N), sealing jaw temperature (°C), and dwell time (seconds) for 24 independently produced packages. The settings cover a narrow range around the line's usual operating conditions.\u003c/p>\u003cp>The analyst fits a multiple linear regression with an intercept. Assume the usual normal-error regression conditions hold.\u003c/p>\u003cpre class=\"r-output\" aria-label=\"R regression summary\" tabindex=\"0\">Call:\nlm(formula = seal_strength_n ~ jaw_temp + dwell_sec, data = seal)\n\nResiduals:\n        Min          1Q      Median          3Q         Max \n-3.27408708 -1.30171868 -0.17923751  1.02739875  4.36074490 \n\nCoefficients:\n                Estimate   Std. Error  t value Pr(\u0026gt;|t|)\n(Intercept) -10.52747100  23.28113887 -0.45219  0.65577\njaw_temp      0.20870790   0.13725099  1.52063  0.14327\ndwell_sec    -1.08657720   3.76354900 -0.28871  0.77563\n\nResidual standard error: 1.807917 on 21 degrees of freedom\nMultiple R-squared:  0.15931275,\tAdjusted R-squared:  0.079247302 \nF-statistic: 1.9897815 on 2 and 21 DF,  p-value: 0.16168205\u003c/pre>","steps":[{"kind":"choice","label":"Overall F test","prompt":"What conclusion follows from the overall F test at α = 0.05?","options":[{"value":"2","text":"The F test identifies which particular predictor has a nonzero population slope."},{"value":"0","text":"Fail to reject the null. The data give insufficient evidence that any population slope for sealing jaw temperature and dwell time differs from zero."},{"value":"1","text":"Reject the null. At least one of the population slopes differs from zero."},{"value":"3","text":"The F test gives a decision about whether the intercept equals zero."}],"answer":"0","solution":"\u003cp>The overall null sets all population slopes to zero. R reports p = 0.16168205. Compare it with α = 0.05. Fail to reject the null. The data give insufficient evidence that any population slope for sealing jaw temperature and dwell time differs from zero.\u003c/p>"},{"kind":"choice","label":"Interpret R²","prompt":"What does Multiple R-squared mean in this example?","options":[{"value":"1","text":"About 15.93% of the observed values of seal strength exactly equal their fitted values."},{"value":"3","text":"The individual prediction error is at most 15.93% of the observed seal strength."},{"value":"0","text":"The fitted model accounts for about 15.93% of the observed variation in seal strength."},{"value":"2","text":"The fitted model accounts for about 15.93% of the observed variation in all predictors combined."}],"answer":"0","solution":"\u003cp>Multiple R-squared is SSR divided by SST for the response. Here the model with sealing jaw temperature and dwell time accounts for about 15.93% of the observed variation in seal strength.\u003c/p>"},{"kind":"choice","label":"Interpret a slope estimate","prompt":"What does the Estimate in the \u003ccode>dwell_sec\u003c/code> row mean?","options":[{"value":"2","text":"The estimate gives the mean seal strength when every predictor equals zero."},{"value":"0","text":"With sealing jaw temperature held fixed, a one-second increase in dwell time corresponds to an estimated decrease of about 1.087 N in mean seal strength."},{"value":"1","text":"With sealing jaw temperature held fixed, a one-second increase in dwell time produces that same change in every individual measurement of seal strength."},{"value":"3","text":"The estimate gives the slope for dwell time from a simple regression using that predictor alone."}],"answer":"0","solution":"\u003cp>The dwell_sec coefficient gives the fitted mean change per predictor unit, with sealing jaw temperature held fixed. Its units are N per second.\u003c/p>"},{"kind":"choice","label":"Test a population coefficient","prompt":"Test \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmn>0\u003c/mn>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>β\u003c/mi>\u003cmi>j\u003c/mi>\u003c/msub>\u003cmo>=\u003c/mo>\u003cmn>0\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_0:\\beta_j=0\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> against \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmi>H\u003c/mi>\u003cmi>a\u003c/mi>\u003c/msub>\u003cmo>:\u003c/mo>\u003cmsub>\u003cmi>β\u003c/mi>\u003cmi>j\u003c/mi>\u003c/msub>\u003cmo>≠\u003c/mo>\u003cmn>0\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">H_a:\\beta_j\\ne0\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> for \u003ccode>dwell_sec\u003c/code> at α = 0.05. Use the observed t value and the positive critical value 2.07961384. Which conclusion is correct?","options":[{"value":"3","text":"The coefficient test establishes that dwell time alone causes changes in seal strength."},{"value":"1","text":"Reject the null. The data provide evidence that dwell time is linearly associated with mean seal strength after accounting for sealing jaw temperature."},{"value":"0","text":"Fail to reject the null. The data give insufficient evidence that dwell time is linearly associated with mean seal strength after accounting for sealing jaw temperature."},{"value":"2","text":"The coefficient test determines whether all the population slopes are zero."}],"answer":"0","solution":"\u003cp>The observed t is -0.28871 and the two-sided rejection rule is \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">|\u003c/mo>\u003cmi>t\u003c/mi>\u003cmo stretchy=\"false\" form=\"prefix\">|\u003c/mo>\u003cmo>\u0026gt;\u003c/mo>\u003cmn>2.07961384\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">|t|\u0026gt;2.07961384\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> using 21 residual degrees of freedom. Fail to reject the null. The data give insufficient evidence that dwell time is linearly associated with mean seal strength after accounting for sealing jaw temperature.\u003c/p>"},{"kind":"interval","label":"Calculate a 95% confidence interval","prompt":"Find the 95% confidence interval for the population slope of \u003ccode>dwell_sec\u003c/code> using its Estimate, Std. Error, and \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsup>\u003cmi>t\u003c/mi>\u003cmo>*\u003c/mo>\u003c/msup>\u003cmo>=\u003c/mo>\u003cmn>2.07961384\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">t^*=2.07961384\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> (21 residual degrees of freedom).","answer":[-8.9133,6.7402],"exactAnswer":[-8.91330578791816,6.74015138791816],"displayAnswer":"\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>8.9133\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmn>6.7402\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(-8.9133,\\ 6.7402)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span>","tolerance":0.0001,"solution":"\u003cp>\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmover>\u003cmi>β\u003c/mi>\u003cmo accent=\"true\">̂\u003c/mo>\u003c/mover>\u003cmi>j\u003c/mi>\u003c/msub>\u003cmo>±\u003c/mo>\u003cmsup>\u003cmi>t\u003c/mi>\u003cmo>*\u003c/mo>\u003c/msup>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmo>≈\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>1.08657720\u003c/mn>\u003cmo>±\u003c/mo>\u003cmn>2.07961384\u003c/mn>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmn>3.76354900\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003cmo>≈\u003c/mo>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>8.9133\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>6.7402\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\hat\\beta_j\\pm t^*SE\\approx -1.08657720\\pm 2.07961384(3.76354900)\\approx(-8.9133,6.7402)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> N per second. Use the positive critical t multiplier.\u003c/p>"},{"kind":"choice","label":"Interpret the confidence interval","prompt":"Which statement interprets the 95% interval for the population slope of \u003ccode>dwell_sec\u003c/code>?","options":[{"value":"0","text":"We are 95% confident that the population slope for dwell time, with sealing jaw temperature held fixed, is in \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>8.9133\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmn>6.7402\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(-8.9133,\\ 6.7402)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> N per second."},{"value":"2","text":"We are 95% confident those endpoints contain the mean seal strength when every predictor equals zero."},{"value":"1","text":"About 95% of individual measurements of seal strength are inside those endpoints."},{"value":"3","text":"The endpoints estimate the slope for dwell time in a simple regression that ignores the other predictors."}],"answer":"0","solution":"\u003cp>We are 95% confident that the population slope for dwell time, with sealing jaw temperature held fixed, is in \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>8.9133\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmn>6.7402\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(-8.9133,\\ 6.7402)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> N per second. The interval includes zero, in agreement with failure to reject at 5%.\u003c/p>"}],"source":"Hypothetical data generated and fitted in R. Class 23, slides 14 and 22–27, 37–41.","fullSolution":"\u003ch4>1. Overall F test\u003c/h4>\u003cp>The overall null sets all population slopes to zero. R reports p = 0.16168205. Compare it with α = 0.05. Fail to reject the null. The data give insufficient evidence that any population slope for sealing jaw temperature and dwell time differs from zero.\u003c/p>\u003ch4>2. Interpret R²\u003c/h4>\u003cp>Multiple R-squared is SSR divided by SST for the response. Here the model with sealing jaw temperature and dwell time accounts for about 15.93% of the observed variation in seal strength.\u003c/p>\u003ch4>3. Interpret a slope estimate\u003c/h4>\u003cp>The dwell_sec coefficient gives the fitted mean change per predictor unit, with sealing jaw temperature held fixed. Its units are N per second.\u003c/p>\u003ch4>4. Test a population coefficient\u003c/h4>\u003cp>The observed t is -0.28871 and the two-sided rejection rule is \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">|\u003c/mo>\u003cmi>t\u003c/mi>\u003cmo stretchy=\"false\" form=\"prefix\">|\u003c/mo>\u003cmo>\u0026gt;\u003c/mo>\u003cmn>2.07961384\u003c/mn>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">|t|\u0026gt;2.07961384\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> using 21 residual degrees of freedom. Fail to reject the null. The data give insufficient evidence that dwell time is linearly associated with mean seal strength after accounting for sealing jaw temperature.\u003c/p>\u003ch4>5. Calculate a 95% confidence interval\u003c/h4>\u003cp>\u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmsub>\u003cmover>\u003cmi>β\u003c/mi>\u003cmo accent=\"true\">̂\u003c/mo>\u003c/mover>\u003cmi>j\u003c/mi>\u003c/msub>\u003cmo>±\u003c/mo>\u003cmsup>\u003cmi>t\u003c/mi>\u003cmo>*\u003c/mo>\u003c/msup>\u003cmi>S\u003c/mi>\u003cmi>E\u003c/mi>\u003cmo>≈\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>1.08657720\u003c/mn>\u003cmo>±\u003c/mo>\u003cmn>2.07961384\u003c/mn>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmn>3.76354900\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003cmo>≈\u003c/mo>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>8.9133\u003c/mn>\u003cmo>,\u003c/mo>\u003cmn>6.7402\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">\\hat\\beta_j\\pm t^*SE\\approx -1.08657720\\pm 2.07961384(3.76354900)\\approx(-8.9133,6.7402)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> N per second. Use the positive critical t multiplier.\u003c/p>\u003ch4>6. Interpret the confidence interval\u003c/h4>\u003cp>We are 95% confident that the population slope for dwell time, with sealing jaw temperature held fixed, is in \u003cspan class=\"math-inline\">\u003cmath display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003csemantics>\u003cmrow>\u003cmo stretchy=\"false\" form=\"prefix\">(\u003c/mo>\u003cmi>−\u003c/mi>\u003cmn>8.9133\u003c/mn>\u003cmo>,\u003c/mo>\u003cmspace width=\"0.222em\">\u003c/mspace>\u003cmn>6.7402\u003c/mn>\u003cmo stretchy=\"false\" form=\"postfix\">)\u003c/mo>\u003c/mrow>\u003cannotation encoding=\"application/x-tex\">(-8.9133,\\ 6.7402)\u003c/annotation>\u003c/semantics>\u003c/math>\u003c/span> N per second. The interval includes zero, in agreement with failure to reject at 5%.\u003c/p>","raw":null}],"navLabel":"Class 23 and 24 practice","footer":"Based on the STAT 312 Class 23 lecture. Scenarios use simulated data for practice. The quiz works offline."}</script>
+<script>/* Shared quiz logic. Each generated HTML embeds this file and its own bank. */
+(function () {
+  "use strict";
+  const NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+
+  function parseNumber(raw) {
+    const text = String(raw).trim();
+    const parts = text.split("/");
+    if (parts.length > 2 || parts.some(function (p) { return !NUMBER.test(p.trim()); })) {
+      return NaN;
+    }
+    const value = parts.length === 2
+      ? Number(parts[0]) / Number(parts[1]) : Number(parts[0]);
+    return Number.isFinite(value) ? value : NaN;
+  }
+
+  function parseInterval(raw) {
+    let text = String(raw).trim();
+    if ((text.startsWith("(") && text.endsWith(")"))
+        || (text.startsWith("[") && text.endsWith("]"))) {
+      text = text.slice(1, -1);
+    }
+    const endpoints = text.split(",").map(parseNumber);
+    return endpoints.length === 2 && endpoints.every(Number.isFinite)
+      && endpoints[0] <= endpoints[1] ? endpoints : null;
+  }
+
+  function validAnswer(step, raw) {
+    if (step.kind === "choice") {
+      return step.options.some(function (option) { return option.value === raw; });
+    }
+    if (step.kind === "interval") return parseInterval(raw) !== null;
+    const value = parseNumber(raw);
+    return Number.isFinite(value)
+      && (step.minimum === null || value >= step.minimum)
+      && (step.maximum === null || value <= step.maximum)
+      && (!step.integer || Number.isInteger(value));
+  }
+
+  function correctAnswer(step, raw) {
+    if (!validAnswer(step, raw)) return false;
+    if (step.kind === "choice") return raw === step.answer;
+    if (step.kind === "interval") {
+      return parseInterval(raw).every(function (value, i) {
+        return Math.abs(value - step.answer[i]) <= step.tolerance + 1e-12;
+      });
+    }
+    return Math.abs(parseNumber(raw) - step.answer) <= step.tolerance + 1e-12;
+  }
+
+  class QuizSession {
+    constructor(problems) {
+      if (!problems.length) throw new Error("The practice bank is empty.");
+      this.problems = problems;
+      this.total = problems.reduce(function (n, p) { return n + p.steps.length; }, 0);
+      this.reset();
+    }
+    reset() {
+      this.position = 0;
+      this.stepIndex = 0;
+      this.score = 0;
+      this.completed = 0;
+      this.locked = false;
+      this.done = false;
+    }
+    get problem() { return this.problems[this.position]; }
+    get step() { return this.problem.steps[this.stepIndex]; }
+    submit(raw, showOnly) {
+      if (this.locked || this.done) return "locked";
+      if (!showOnly && !validAnswer(this.step, raw)) return "invalid";
+      const correct = !showOnly && correctAnswer(this.step, raw);
+      if (correct) this.score += 1;
+      this.completed += 1;
+      this.locked = true;
+      return showOnly ? "solution" : correct ? "correct" : "incorrect";
+    }
+    advance() {
+      if (!this.locked || this.done) return false;
+      if (this.stepIndex + 1 < this.problem.steps.length) {
+        this.stepIndex += 1;
+      } else if (this.position + 1 < this.problems.length) {
+        this.position += 1;
+        this.stepIndex = 0;
+      } else {
+        this.done = true;
+      }
+      this.locked = false;
+      return true;
+    }
+  }
+
+  if (typeof module === "object" && module.exports) {
+    module.exports = { parseNumber, parseInterval, validAnswer, correctAnswer, QuizSession };
+    return;
+  }
+
+  const data = JSON.parse(document.getElementById("quizData").textContent);
+  const session = new QuizSession(data.problems);
+  const $ = function (id) { return document.getElementById(id); };
+  const answerText = function (step) {
+    return step.kind === "choice"
+      ? step.options.find(function (option) { return option.value === step.answer; }).text
+      : step.displayAnswer;
+  };
+
+  function accessibleOption(markup) {
+    const fragment = document.createElement("div");
+    fragment.innerHTML = markup;
+    fragment.querySelectorAll("math").forEach(function (math) {
+      const annotation = math.querySelector('annotation[encoding="application/x-tex"]');
+      const text = (annotation ? annotation.textContent : math.textContent)
+        .replace(/H_0/g, "H zero ").replace(/H_a/g, "H a ")
+        .replace(/\\bar\{x\}/g, " sample mean ")
+        .replace(/\\hat\s*p/g, " sample proportion ")
+        .replace(/\\mu/g, " population mean ")
+        .replace(/\\ne/g, " not equal to ")
+        .replace(/\\ge/g, " greater than or equal to ")
+        .replace(/\\le/g, " less than or equal to ")
+        .replace(/\\quad/g, " ")
+        .replace(/=/g, " equals ").replace(/>/g, " greater than ")
+        .replace(/</g, " less than ").replace(/[{}]/g, "");
+      math.replaceWith(document.createTextNode(text));
+    });
+    return fragment.textContent.replace(/\s+/g, " ").trim();
+  }
+
+  function updateProgress() {
+    $("scoreDisplay").textContent = "Score: " + session.score + " / "
+      + session.completed + " completed steps";
+    $("progressBar").style.width = (100 * session.completed / session.total) + "%";
+    $("progressTrack").setAttribute("aria-valuenow", session.completed);
+    $("progressTrack").setAttribute("aria-valuetext",
+      session.completed + " of " + session.total + " steps completed");
+  }
+
+  function renderQuestion(initial) {
+    const problem = session.problem;
+    const step = session.step;
+    $("quiz").hidden = false;
+    $("completion").hidden = true;
+    $("problemNumber").textContent = "Problem " + (session.position + 1)
+      + " of " + data.problems.length + " · " + problem.id;
+    $("stepNumber").textContent = "Step " + (session.stepIndex + 1)
+      + " of " + problem.steps.length;
+    $("stepLabel").textContent = step.label;
+    data.groups.forEach(function (group) {
+      const item = $("case-" + group[0]);
+      item.classList.toggle("current", problem.group === group[0]);
+      if (problem.group === group[0]) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+    });
+    $("sourceTag").textContent = problem.tag;
+    $("scenarioTitle").textContent = problem.id + " · " + problem.title;
+    $("scenarioText").innerHTML = problem.scenario;
+    $("questionText").innerHTML = "<p>" + step.prompt + "</p>" + (step.context || "");
+    $("choiceArea").hidden = step.kind !== "choice";
+    $("numericArea").hidden = step.kind === "choice";
+    $("choiceArea").setAttribute("aria-invalid", "false");
+    for (let i = 0; i < 4; i += 1) {
+      const input = $("choice" + i);
+      input.checked = false;
+      input.disabled = false;
+      input.value = step.options ? step.options[i].value : "";
+      $("choiceText" + i).innerHTML = step.options
+        ? String.fromCharCode(65 + i) + ". " + step.options[i].text : "";
+      input.setAttribute("aria-label", step.options
+        ? String.fromCharCode(65 + i) + ". " + accessibleOption(step.options[i].text) : "");
+    }
+    const input = $("answerInput");
+    input.value = "";
+    input.disabled = false;
+    input.className = "";
+    input.setAttribute("aria-invalid", "false");
+    input.placeholder = step.kind === "interval" ? "(lower, upper)"
+      : step.integer ? "Integer" : "Four decimal places";
+    $("answerLabel").textContent = step.label;
+    $("answerNote").textContent = step.kind === "choice"
+      ? "Select one answer. Each step allows one scored attempt."
+      : step.kind === "interval"
+        ? "Enter the lower and upper endpoints separated by a comma. Round each to four decimal places."
+      : step.integer
+        ? "Enter an integer. Do not include units."
+        : "Enter a number without units or %. Fractions and scientific notation are accepted. "
+          + "Keep intermediate precision and round the final answer to four decimal places.";
+    $("feedback").className = "feedback";
+    $("feedback").innerHTML = "";
+    $("checkButton").disabled = false;
+    $("showButton").disabled = false;
+    $("nextButton").disabled = true;
+    $("nextButton").textContent = session.stepIndex + 1 < problem.steps.length
+      ? "Next Step" : session.position + 1 < data.problems.length
+        ? "Next Problem" : "Finish Practice";
+    $("workedReview").hidden = true;
+    $("workedReview").open = false;
+    $("reviewContent").innerHTML = "";
+    $("sourceNote").textContent = problem.source;
+    updateProgress();
+    if (!initial) {
+      $(step.kind === "choice" ? "choice0" : "answerInput").focus();
+    }
+  }
+
+  function submittedAnswer() {
+    if (session.step.kind !== "choice") return $("answerInput").value;
+    const checked = document.querySelector('input[name="answerChoice"]:checked');
+    return checked ? checked.value : "";
+  }
+
+  function finishAttempt(showOnly) {
+    const result = session.submit(submittedAnswer(), showOnly);
+    if (result === "locked") return;
+    const step = session.step;
+    const feedback = $("feedback");
+    if (result === "invalid") {
+      feedback.className = "feedback show incorrect";
+      feedback.textContent = step.kind === "choice"
+        ? "Choose one answer before checking. No attempt was used."
+        : step.kind === "interval"
+          ? "Enter two finite endpoints in lower-to-upper order, separated by a comma. No attempt was used."
+        : step.integer
+          ? "Enter an integer within the stated domain. No attempt was used."
+          : step.minimum === 0 && step.maximum === 1
+            ? "Enter a finite decimal or fraction between 0 and 1. No attempt was used."
+            : step.minimum === 0
+              ? "Enter a finite, nonnegative number. No attempt was used."
+              : "Enter a finite number without units or %. No attempt was used.";
+      $(step.kind === "choice" ? "choiceArea" : "answerInput")
+        .setAttribute("aria-invalid", "true");
+      $(step.kind === "choice" ? "choice0" : "answerInput").focus();
+      return;
+    }
+    for (const id of ["answerInput", "choice0", "choice1", "choice2", "choice3"]) {
+      $(id).disabled = true;
+      $(id).setAttribute("aria-invalid", "false");
+    }
+    $("choiceArea").setAttribute("aria-invalid", "false");
+    if (step.kind !== "choice" && !showOnly) $("answerInput").className = result;
+    $("checkButton").disabled = true;
+    $("showButton").disabled = true;
+    $("nextButton").disabled = false;
+    feedback.className = "feedback show " + result;
+    feedback.innerHTML = "<h3>" + (result === "solution"
+      ? "Solution (no point awarded)" : result === "correct" ? "Correct." : "Not quite.")
+      + "</h3><p><strong>Answer:</strong> " + answerText(step) + "</p>" + step.solution;
+    if (session.stepIndex + 1 === session.problem.steps.length) {
+      $("workedReview").hidden = false;
+      $("reviewContent").innerHTML = session.problem.fullSolution;
+    }
+    updateProgress();
+  }
+
+  function nextQuestion() {
+    if (!session.advance()) return;
+    if (!session.done) { renderQuestion(false); return; }
+    $("quiz").hidden = true;
+    $("completion").hidden = false;
+    $("finalScore").textContent = "You completed all " + data.problems.length
+      + " problems. Your score is " + session.score + " out of "
+      + session.total + " guided steps.";
+    $("restartButton").focus();
+  }
+
+  $("checkButton").addEventListener("click", function () { finishAttempt(false); });
+  $("showButton").addEventListener("click", function () { finishAttempt(true); });
+  $("nextButton").addEventListener("click", nextQuestion);
+  $("restartButton").addEventListener("click", function () {
+    session.reset();
+    renderQuestion(true);
+    $("scenarioTitle").focus();
+  });
+  $("answerArea").addEventListener("keydown", function (event) {
+    if (event.key === "Enter" && !session.locked) {
+      event.preventDefault();
+      finishAttempt(false);
+    }
+  });
+  renderQuestion(true);
+})();
+</script>
+</body></html>
